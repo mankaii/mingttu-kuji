@@ -64,7 +64,7 @@ main{padding:0 14px 110px}
 .tg{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px}
 .tg.big{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
 @media(min-width:700px){.tg{gap:4px}.tg.big{grid-template-columns:repeat(14,minmax(0,1fr))}}
-.tl{position:relative;aspect-ratio:1.36;border-radius:3px;padding:0;min-height:0;border:1px solid #ebe3d8;background:#fffefc;cursor:pointer;box-shadow:0 1px 0 #e6ddd0;transition:transform .12s}
+.tl{position:relative;display:block;width:100%;aspect-ratio:1.36;height:auto;margin:0;overflow:hidden;align-self:start;vertical-align:top;border-radius:3px;padding:0;min-height:0;border:1px solid #ebe3d8;background:#fffefc;cursor:pointer;box-shadow:0 1px 0 #e6ddd0;transition:transform .12s}
 .tl::before{content:"";position:absolute;left:14%;top:50%;width:18%;height:34%;transform:translateY(-50%);background:#22b0c7;clip-path:polygon(0 0,100% 50%,0 100%)}
 .tl::after{content:"";position:absolute;left:42%;right:12%;top:36%;height:28%;background:repeating-linear-gradient(#ddd6cc 0 1px,transparent 1px 34%)}
 .tl:hover{transform:translateY(-2px);z-index:1}
@@ -86,7 +86,7 @@ main{padding:0 14px 110px}
 /* 오픈 연출: 뜯으면서 바로 보이게 */
 .ov{gap:16px}
 .cp .under{position:absolute;inset:0}
-.cp .under .slip.big{left:6%;top:9%;width:89%;height:82%;opacity:1;transform:none;filter:none;transition:box-shadow .4s}
+.cp .under .slip.big{left:6%;top:9%;width:89%;height:82%;opacity:1;transform:translateZ(0);filter:none;transition:box-shadow .4s}
 .cp.revealed .under .slip.big{animation:shine 1.2s ease-out}
 @keyframes shine{0%{filter:brightness(1.6) drop-shadow(0 0 0 #fff)}100%{filter:brightness(1) drop-shadow(0 0 0 #fff)}}
 .cp.revealed .curl{opacity:0!important}
@@ -103,3 +103,7 @@ main{padding:0 14px 110px}
 
 /* 미리보기 바 */
 .pv{margin-bottom:12px;border:2px dashed var(--or2);background:#fff4e8}
+/* 당첨지: 글씨를 가운데에 모아서 중간쯤 뜯어야 보이게 */
+.cp .slip.big .s-n{max-width:60%}
+.cp .slip.big.blank .s-n{display:none}
+.cp .slip.big.blank .s-g{font-size:22cqw}

@@ -362,7 +362,7 @@ function renderKuji() {
       const d = opened.get(s);
       if (!d) { h += `<button class="tl" data-s="${s}" aria-label="${s}번 쿠지"></button>`; continue; }
       const p = prizeOf(d.prize_id), bl = !p || K.isBlankGrade(p.grade);
-      h += `<div class="tl o${bl ? ' x' : ''}${s === justOpened ? ' mine' : ''}" style="--c:${bl ? '#eef0f3' : gColor(p.grade)}" title="${s}번 ${bl ? '꽝' : esc(K.gradeText(p.grade))}">${bl ? '꽝' : K.gradeLabel(p.grade).replace(/등$/, '')}</div>`;
+      h += `<button class="tl o${bl ? ' x' : ''}${s === justOpened ? ' mine' : ''}" style="--c:${bl ? '#eef0f3' : gColor(p.grade)}" tabindex="-1" aria-label="${s}번 ${bl ? '꽝' : esc(K.gradeText(p.grade))}">${bl ? '꽝' : K.gradeLabel(p.grade).replace(/등$/, '')}</button>`;
     }
     $('grid').innerHTML = h;
   }
@@ -374,7 +374,7 @@ $('seg').addEventListener('click', e => { const b = e.target.closest('button'); 
 /* ---------- 오픈: 고르면 바로 결과를 받아서, 뜯는 동안 아래 글씨가 보임 ---------- */
 let cur = -1, prog = 0, drag = false, phase = '', x0 = 0, result = null;
 const cp = $('cp'), cover = $('cover'), curl = $('curl');
-function setProg(p) { const pc = 6 + p * 89; cover.style.clipPath = `inset(0 0 0 ${pc}%)`; curl.style.left = `calc(${pc}% - 3%)`; curl.style.opacity = p > .01 ? 1 : 0; }
+function setProg(p) { const pc = 6 + p * 89, cl = `inset(0 0 0 ${pc}%)`; cover.style.clipPath = cl; cover.style.webkitClipPath = cl; curl.style.left = `calc(${pc}% - 3%)`; curl.style.opacity = p > .01 ? 1 : 0; }
 function fakeDraw(slot) {
   const v = $('pvPick').value, rem = calc.remaining(D); pvOpened.forEach(d => rem[d.prize_id]--); let pid = +v;
   if (v === 'rand') { const pool = D.prizes.map(p => [p.id, Math.max(0, rem[p.id])]), tot = pool.reduce((a, x) => a + x[1], 0); let r = Math.random() * tot; pid = (pool.find(x => (r -= x[1]) < 0) || pool[0])[0]; }
@@ -387,7 +387,7 @@ $('grid').addEventListener('click', async e => {
   const b = e.target.closest('.tl:not(.o)'); if (!b || phase) return;
   if (!PREVIEW && calc.balance(D) <= 0) { toast('쿠지권이 없어요. 공부 인증하고 받아요!'); return; }
   cur = +b.dataset.s; prog = 0; result = null; phase = 'loading'; busy = true; Sfx.init(); Sfx.pick();
-  cp.className = 'cp'; cover.style.clipPath = ''; curl.style.opacity = 0;
+  cp.className = 'cp'; cover.style.clipPath = ''; cover.style.webkitClipPath = ''; curl.style.opacity = 0;
   $('under').innerHTML = '<div class="ld">쿠지를 꺼내는 중…</div>'; $('resM').hidden = true; $('ok').classList.remove('show'); $('auto').hidden = true;
   $('msg').innerHTML = '쿠폰을 오픈합니다.<small>화살표 부분을 오른쪽으로 밀어주세요.</small>';
   cp.style.animation = 'none'; cp.offsetHeight; cp.style.animation = '';
