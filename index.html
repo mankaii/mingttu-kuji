@@ -133,17 +133,22 @@
   <button class="x" id="ovX" aria-label="닫기">×</button>
   <div class="msg" id="msg"></div>
   <div class="cp" id="cp">
-    <div class="under"><div class="plate" id="plate" hidden><div class="g" id="gr"></div></div><div class="wait" id="wait">오픈 중…</div></div>
-    <div class="cover" id="cover">
-      <svg class="ln" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M14 14H230l56 40V186H14z" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M240 10l50 36" stroke="rgba(255,255,255,.7)" stroke-width="1.2" stroke-dasharray="3 4"/><path d="M0 150C90 120 150 200 300 110" stroke="rgba(255,255,255,.25)" fill="none"/></svg>
-      <div class="mid">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l20 12v18L24 45 4 33V15z" fill="#fff"/><path d="M24 8l16 9.5v13L24 40 8 30.5v-13z" fill="#ff7b14"/><path d="M24 33s-9-5.4-9-11.2C15 18.6 17.3 17 19.6 17c2 0 3.4 1.3 4.4 2.8 1-1.5 2.4-2.8 4.4-2.8 2.3 0 4.6 1.6 4.6 4.8C33 27.6 24 33 24 33z" fill="#fff"/></svg>
-        <div class="nm" id="cpName">밍뚜쿠지</div>
-        <div class="bc" id="bc"></div>
+    <svg class="base" viewBox="0 0 136 100" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="kraft"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .79  0 0 0 0 .75  0 0 0 0 .70  0 0 0 -1.4 1.05"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="#c9c0b4"/><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="#b8aea1" filter="url(#kraft)" opacity=".7"/></svg>
+    <div class="wait" id="wait" hidden>오픈 중…</div>
+    <div class="flapw" id="cover">
+      <div class="flap">
+        <svg viewBox="0 0 136 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="none" stroke="#fff" stroke-width="1.4" transform="translate(.5,.6)"/><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="none" stroke="#dedad2" stroke-width="1" stroke-dasharray="26 1.6"/></svg>
+        <svg class="arr" viewBox="0 0 10 12" aria-hidden="true" style="position:absolute;inset:auto;height:auto"><path d="M0 0l10 6-10 6z" fill="#22b0c7"/></svg>
+        <div class="txt">
+          <div class="logo-k" id="cpName">밍뚜쿠지</div>
+          <p>이 쿠지를 여는 순간,<br>오늘의 운이 정해집니다.</p>
+          <p>뭐가 나올지는 열어봐야 알아요.<br>두근두근, 천천히 넘겨주세요.</p>
+          <p>멋진 상품을 만나기를!</p>
+        </div>
       </div>
     </div>
     <div class="curl" id="curl"></div>
-    <div class="tab" id="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div id="slipBox"></div>
   </div>
   <button class="okb" id="ok">확인</button>
 </div>
@@ -176,17 +181,19 @@ const K = window.Kuji, { api, calc, esc, fmtMin, today, addDays } = K;
 const $ = id => document.getElementById(id);
 const PER_PAGE = 50;
 const BAND = ['#f5b400', '#ff4f8b', '#8f78ff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff'];
-const EM = '<svg class="em" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l20 12v18L24 45 4 33V15z" fill="#fff"/><path d="M24 8l16 9.5v13L24 40 8 30.5v-13z" fill="#ff7b14"/><path d="M24 33s-9-5.4-9-11.2C15 18.6 17.3 17 19.6 17c2 0 3.4 1.3 4.4 2.8 1-1.5 2.4-2.8 4.4-2.8 2.3 0 4.6 1.6 4.6 4.8C33 27.6 24 33 24 33z" fill="#fff"/></svg>';
+const PTS = '16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28';
+const EM = `<svg viewBox="0 0 136 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${PTS}" fill="none" stroke="#fff" stroke-width="1.6" transform="translate(.6,.8)"/><polygon points="${PTS}" fill="none" stroke="#dcd8d0" stroke-width="1.2" stroke-dasharray="26 2"/><path d="M19 43l9 7-9 7z" fill="#22b0c7"/><text x="120" y="45" text-anchor="end" font-family="Black Han Sans,sans-serif" font-size="17" fill="#22b0c7" stroke="#0f2a38" stroke-width=".6" transform="skewX(-10) translate(9 0)">밍뚜쿠지</text><g fill="#c9c6bf"><rect x="64" y="54" width="56" height="3" rx="1"/><rect x="58" y="62" width="62" height="3" rx="1"/><rect x="74" y="70" width="46" height="3" rx="1"/></g></svg>`;
 let D = null, S = {}, page = 0, busy = false, justOpened = -1;
 const store = { get(k, d) { try { const v = localStorage.getItem('mk-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('mk-' + k, JSON.stringify(v)); } catch (e) { } } };
 
 if (K.DEMO) $('demo').hidden = false;
-$('bc').innerHTML = Array.from({ length: 16 }, () => '<i></i>').join('');
 $('sdate').value = today(); $('sdate').max = today();
 
 function toast(t, ms = 2600) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), ms); }
 const prizeIdx = id => D.prizes.findIndex(p => p.id === id);
-const plateHTML = (pid, big) => { const i = K.gradeRank(D.prizes, pid), p = D.prizes[prizeIdx(pid)]; return `<div class="plate" style="--band:${BAND[Math.max(0, i) % BAND.length]}"><div class="g">${p ? K.gradeLabel(p.grade) : '?'}<small>상</small></div></div>`; };
+const INS = '상품 교환 시, 이 쿠지를 캡처해서 보내주세요.', NOTE = '※모든 상품은 교환 및 환불이 불가합니다.';
+const slipHTML = (pid, cls, extra) => { const p = D.prizes[prizeIdx(pid)]; return `<div class="slip ${cls || 'mini'}"><div class="s-top">${esc(S.title || '밍뚜쿠지')}</div><div class="s-ins">${INS}</div><div class="s-mid"><span class="s-g">${p ? K.gradeLabel(p.grade) : '?'}<small>상</small></span>${cls === 'big' ? `<span class="s-n">${esc(p ? p.name : '')}${extra || ''}</span>` : ''}</div><div class="s-bot">${cls === 'big' ? NOTE : ''}</div></div>`; };
+const plateHTML = pid => slipHTML(pid, 'mini');
 
 /* ---------- 탭 ---------- */
 function route() {
@@ -242,19 +249,19 @@ function renderKuji() {
 function renderLine() {
   const rem = calc.remaining(D), N = S.boardSize || 0;
   $('line').innerHTML = D.prizes.map((p, i) => `<div class="pz${rem[p.id] ? '' : ' out'}"><div class="tag">${plateHTML(p.id)}</div><div><b>${esc(p.name)}</b><span>남은 ${rem[p.id]} / ${p.total}</span></div></div>`).join('')
-    + (S.lastOnes || []).map(x => { const hit = D.draws.length >= x.at, left = x.at - D.draws.length; return `<div class="pz last${hit ? ' out' : ''}"><div class="tag" style="background:var(--gold)"><div class="plate" style="--band:#ff4f8b"><div class="g" style="font-size:13px">${x.at}</div></div></div><div><b>라스트원 ${x.at}번째 · ${esc(x.name)}</b><span>${hit ? '달성!' : `${x.at}번째 장을 연 사람 · 앞으로 ${left}장`}</span></div></div>`; }).join('');
+    + (S.lastOnes || []).map(x => { const hit = D.draws.length >= x.at, left = x.at - D.draws.length; return `<div class="pz last${hit ? ' out' : ''}"><div class="tag"><div class="slip mini"><div class="s-top"></div><div class="s-ins"></div><div class="s-mid"><span class="s-g">${x.at}</span></div><div class="s-bot"></div></div></div><div><b>라스트원 ${x.at}번째 · ${esc(x.name)}</b><span>${hit ? '달성!' : `${x.at}번째 장을 연 사람 · 앞으로 ${left}장`}</span></div></div>`; }).join('');
 }
 $('pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; page = +b.dataset.p; renderKuji(); });
 
 /* ---------- 오픈 연출 ---------- */
 let cur = -1, prog = 0, drag = false, phase = '', x0 = 0;
-const cp = $('cp'), cover = $('cover'), tab = $('tab'), curl = $('curl');
-function setProg(p) { const pc = p * 100; cover.style.clipPath = `inset(0 0 0 ${pc}%)`; tab.style.left = pc + '%'; curl.style.left = `calc(${pc}% - 3%)`; curl.style.opacity = p > .01 ? 1 : 0; }
+const cp = $('cp'), cover = $('cover'), curl = $('curl');
+function setProg(p) { const pc = 6 + p * 89; cover.style.clipPath = `inset(0 0 0 ${pc}%)`; curl.style.left = `calc(${pc}% - 3%)`; curl.style.opacity = p > .01 ? 1 : 0; }
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('.tk.c'); if (!b) return;
   if (calc.balance(D) <= 0) { toast('쿠지권이 없어요. 공부 인증하고 받아요!'); return; }
   cur = +b.dataset.s; prog = 0; phase = 'tear'; busy = true;
-  cp.className = 'cp'; setProg(0); $('plate').hidden = true; $('wait').hidden = false;
+  cp.className = 'cp'; cover.style.clipPath = ''; curl.style.opacity = 0; prog = 0; $('slipBox').innerHTML = ''; $('wait').hidden = true;
   $('msg').innerHTML = '쿠폰을 오픈합니다.<small>화살표 부분을 오른쪽으로 밀어주세요.</small>';
   $('ok').classList.remove('show'); $('ovX').hidden = false;
   cp.style.animation = 'none'; cp.offsetHeight; cp.style.animation = '';
@@ -266,20 +273,21 @@ const end = () => { if (!drag) return; drag = false; if (phase === 'tear') { cp.
 cp.addEventListener('pointerup', end); cp.addEventListener('pointercancel', end);
 async function finish() {
   phase = 'opening'; $('ovX').hidden = true;
-  cp.classList.add('opened');
+  cp.classList.add('opened'); $('wait').hidden = false;
   let r;
   try { r = await api.draw(cur); }
   catch (e) { closeOv(); toast(K.errText(e)); load(); return; }
-  const i = K.gradeRank(D.prizes, r.prize_id), p = D.prizes[prizeIdx(r.prize_id)] || { grade: '?', name: '' };
-  $('gr').innerHTML = `${K.gradeLabel(p.grade)}<small>상</small>`; $('plate').style.setProperty('--band', BAND[Math.max(0, i) % BAND.length]);
-  $('wait').hidden = true; $('plate').hidden = false;
+  const i = K.gradeRank(D.prizes, r.prize_id), p = D.prizes[prizeIdx(r.prize_id)] || { grade: '?', name: '' }, lo = K.lastOneAt(S, r.draw_no);
+  $('slipBox').innerHTML = slipHTML(r.prize_id, 'big');
+  $('wait').hidden = true;
   phase = 'done';
+  requestAnimationFrame(() => cp.classList.add('revealed'));
   setTimeout(() => {
-    $('msg').innerHTML = `<span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>${K.lastOneAt(S, r.draw_no) ? `<small style="color:var(--gold)">+ ${r.draw_no}번째 라스트원상 · ${esc(K.lastOneAt(S, r.draw_no).name)}</small>` : ''}`;
+    $('msg').innerHTML = `<span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>${lo ? `<small style="color:var(--gold)">+ ${r.draw_no}번째 라스트원상 · ${esc(lo.name)}</small>` : ''}`;
     $('ok').classList.add('show');
-    if (i <= 1 || K.lastOneAt(S, r.draw_no)) burst();
+    if (i <= 1 || lo) burst();
     try { navigator.vibrate && navigator.vibrate(i <= 1 ? [60, 40, 140] : 40); } catch (e) { }
-  }, 380);
+  }, 450);
 }
 function closeOv() { $('ov').classList.remove('on'); phase = ''; busy = false; }
 $('ok').addEventListener('click', () => { justOpened = cur; closeOv(); load().then(() => { justOpened = -1; }); });
