@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>밍뚜쿠지 관리자</title>
+<meta name="claude:search" content="밍뚜쿠지 관리자 화면: 공부 인증 캡처 승인과 쿠지권 지급 미리보기, 상품과 1000장 판 섞기, 배수 이벤트와 보상 규칙, 깜짝 쿠지권 편지, 당첨 상품 전달 기록.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#120e2b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.stats .card{padding:10px 12px}
+.stats b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px;line-height:1.1;margin-top:2px}
+.pend{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:520px){.pend{grid-template-columns:1fr}}
+.pend img{width:100%;max-height:300px;object-fit:contain;background:#000;border-radius:10px;cursor:zoom-in}
+.tm{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center}
+.plan{margin:10px 0;font-size:14px;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 10px}
+.plan div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.plan b{color:var(--or2)}
+.plan .sum{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;font-weight:900}
+.prow{display:grid;grid-template-columns:56px minmax(0,1fr) 76px 44px;gap:6px;margin-bottom:6px}
+.prow input[type=number]{text-align:center;padding:0 4px}
+.prow button{padding:0;font-size:20px}
+.hd{display:grid;grid-template-columns:56px minmax(0,1fr) 76px 44px;gap:6px;font-size:12px;color:var(--mute);margin-bottom:4px}
+.list>div{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.list>div>div{flex:1}
+.list input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--or)}
+.warn{background:#3b1f00;border:1px solid #a85a00;color:#ffcf8a;border-radius:12px;padding:8px 12px;font-size:14px;margin:10px 0}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.presets button{font-size:13px;min-height:38px}
+#big img{max-width:100%;max-height:80vh;border-radius:10px}
+.login{max-width:380px;margin:40px auto}
+</style>
+</head>
+<body>
+<main>
+  <div class="hdr">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l20 12v18L24 45 4 33V15z" fill="#fff"/><path d="M24 8l16 9.5v13L24 40 8 30.5v-13z" fill="#ff7b14"/><path d="M24 33s-9-5.4-9-11.2C15 18.6 17.3 17 19.6 17c2 0 3.4 1.3 4.4 2.8 1-1.5 2.4-2.8 4.4-2.8 2.3 0 4.6 1.6 4.6 4.8C33 27.6 24 33 24 33z" fill="#fff"/></svg>
+    <div><h1>관리자</h1><p><a href="index.html" style="color:var(--mute)">쿠지 화면 보기</a></p></div>
+    <button id="logout" style="margin-left:auto" hidden>로그아웃</button>
+  </div>
+  <div id="demo" class="demo" hidden>데모 모드: 이 브라우저에만 저장돼요. 같은 브라우저에서 쿠지 화면을 열면 결과가 이어져요. <button id="demoReset" style="min-height:32px;font-size:13px;margin-left:6px">데모 초기화</button></div>
+
+  <div id="loginBox" class="card login" hidden>
+    <h3>관리자 로그인</h3>
+    <label for="em">이메일</label><input id="em" type="email" autocomplete="username">
+    <label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password">
+    <button class="pri" id="loginBtn" style="width:100%;margin-top:14px">로그인</button>
+    <p class="small mute" id="loginMsg"></p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="stats" id="stats"></div>
+    <nav class="tabs" aria-label="관리 메뉴">
+      <a href="#approve" data-v="approve">승인<span class="dot" id="pDot" hidden></span></a>
+      <a href="#board" data-v="board">판·상품</a>
+      <a href="#rules" data-v="rules">이벤트·규칙</a>
+      <a href="#bonus" data-v="bonus">깜짝 선물</a>
+      <a href="#log" data-v="log">기록</a>
+    </nav>
+
+    <section class="view" id="v-approve">
+      <div id="pending"></div>
+      <h2>최근 처리</h2>
+      <div class="card list" id="done"></div>
+    </section>
+
+    <section class="view" id="v-board">
+      <div class="card">
+        <h3>쿠지판</h3>
+        <p class="small mute" id="boardInfo" style="margin:0 0 10px"></p>
+        <div id="boardWarn"></div>
+        <div class="row"><button class="pri" id="deal">판 만들기</button><button id="redeal" hidden>새 판 시작 (기록 삭제)</button></div>
+      </div>
+      <h2>상품</h2>
+      <div class="card">
+        <div class="hd"><span>등급</span><span>상품</span><span>장수</span><span></span></div>
+        <div id="prows"></div>
+        <button id="addP" style="width:100%;border-style:dashed">+ 등급 추가</button>
+        <p class="small" id="psum" style="margin:10px 0 0"></p>
+        <label for="lastOne">라스트원상 (마지막 장 연 사람, 비우면 없음)</label>
+        <input id="lastOne">
+        <button class="pri" id="saveP" style="width:100%;margin-top:12px">상품 저장</button>
+        <p class="small mute">이름은 저장하면 바로 바뀌어요. 장수를 바꾸면 '판 만들기'를 다시 해야 반영돼요.</p>
+      </div>
+    </section>
+
+    <section class="view" id="v-rules">
+      <h2 style="margin-top:4px">배수 이벤트</h2>
+      <div class="card">
+        <div id="evs" class="list"></div>
+        <div class="grid2" style="margin-top:8px">
+          <div><label for="evT">이벤트 이름</label><input id="evT" placeholder="시험 D-14 집중 주간"></div>
+          <div><label for="evM">배수</label><select id="evM"><option>1.5</option><option selected>2</option><option>3</option></select></div>
+          <div><label for="evS">시작</label><input id="evS" type="date"></div>
+          <div><label for="evE">끝</label><input id="evE" type="date"></div>
+        </div>
+        <label for="evMsg">안내 문구 (선택)</label><input id="evMsg" placeholder="이 기간엔 1시간에 쿠지 2장!">
+        <button class="pri" id="addEv" style="width:100%;margin-top:12px">이벤트 추가</button>
+      </div>
+      <h2>규칙</h2>
+      <div class="card">
+        <div class="grid2">
+          <div><label for="rT">사이트 이름</label><input id="rT"></div>
+          <div><label for="rPH">1시간당 쿠지권</label><input id="rPH" type="number" min="1" max="10"></div>
+          <div><label for="rEN">시험 이름</label><input id="rEN"></div>
+          <div><label for="rED">시험 날짜 (D-day)</label><input id="rED" type="date"></div>
+        </div>
+        <label for="rW">첫 화면 응원 문구</label><input id="rW">
+        <div class="grid2">
+          <div><label for="rDG">하루 목표 (시간 → 쿠지권)</label><div class="tm"><input id="rDGh" type="number" min="0" step="0.5" aria-label="하루 목표 시간"><span>시간</span><input id="rDGt" type="number" min="0" aria-label="하루 목표 보상"><span>장</span></div></div>
+          <div><label for="rWG">주간 미션 (시간 → 쿠지권)</label><div class="tm"><input id="rWGh" type="number" min="0" step="1" aria-label="주간 목표 시간"><span>시간</span><input id="rWGt" type="number" min="0" aria-label="주간 목표 보상"><span>장</span></div></div>
+        </div>
+        <label for="rMS">누적 시간 보상 (시간:장, 쉼표로 구분)</label><input id="rMS" placeholder="10:2, 30:3, 50:5">
+        <label for="rST">연속 공부 보상 (일:장)</label><input id="rST" placeholder="3:1, 7:3, 14:5">
+        <label for="rSP">인증 룰렛 칸 (이름,장수,확률 · 한 줄에 하나)</label><textarea id="rSP" rows="5"></textarea>
+        <button class="pri" id="saveR" style="width:100%;margin-top:12px">규칙 저장</button>
+      </div>
+    </section>
+
+    <section class="view" id="v-bonus">
+      <div class="card">
+        <h3>깜짝 쿠지권 + 편지 보내기</h3>
+        <p class="small mute" style="margin:0 0 6px">여자친구가 다음에 들어오면 편지가 팝업으로 떠요.</p>
+        <div class="presets" id="presets"></div>
+        <label for="bT">쿠지권</label><input id="bT" type="number" min="0" value="1">
+        <label for="bM">편지</label><textarea id="bM" rows="4" placeholder="오늘도 고생했어!"></textarea>
+        <button class="pri" id="sendB" style="width:100%;margin-top:12px">보내기</button>
+      </div>
+    </section>
+
+    <section class="view" id="v-log">
+      <h2 style="margin-top:4px">당첨 상품 전달</h2>
+      <label class="row small" style="color:var(--ink)"><input type="checkbox" id="onlyWait" style="width:22px;min-height:0" checked> 전달 대기만 보기</label>
+      <div class="card list" id="draws"></div>
+      <h2>쿠지권 지급 내역</h2>
+      <div class="card list" id="grants"></div>
+    </section>
+  </div>
+</main>
+
+<div class="modal" id="bigM" role="dialog" aria-modal="true" aria-label="사진 크게 보기"><div class="box" id="big" style="text-align:center"></div></div>
+<div class="modal" id="cfM" role="dialog" aria-modal="true" aria-label="확인">
+  <div class="box"><p id="cfT" style="white-space:pre-wrap"></p><input id="cfI" hidden><div class="row" style="margin-top:12px"><button id="cfN" style="flex:1">취소</button><button class="pri" id="cfY" style="flex:1">확인</button></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+{
+const K = window.Kuji, { api, calc, esc, fmtMin, today } = K;
+const $ = id => document.getElementById(id);
+let D = null, S = {}, ocrCache = {};
+function toast(t, ms = 2600) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), ms); }
+function confirmBox(text, typed) {
+  return new Promise(ok => {
+    $('cfT').textContent = text; $('cfI').hidden = !typed; $('cfI').value = ''; $('cfI').placeholder = typed ? `'${typed}' 입력` : '';
+    $('cfM').classList.add('on');
+    const done = v => { $('cfM').classList.remove('on'); $('cfY').onclick = $('cfN').onclick = null; ok(v); };
+    $('cfY').onclick = () => { if (typed && $('cfI').value.trim() !== typed) { toast(`'${typed}'를 정확히 입력해줘`); return; } done(true); };
+    $('cfN').onclick = () => done(false);
+  });
+}
+const pName = id => { const p = D.prizes.find(x => x.id === id); return p ? `${K.gradeLabel(p.grade)}상 · ${p.name}` : '(삭제된 상품)'; };
+
+/* ---------- 로그인 ---------- */
+async function boot() {
+  if (K.DEMO) { $('demo').hidden = false; return start(); }
+  const s = await api.session();
+  if (!s) { $('loginBox').hidden = false; return; }
+  if (!(await api.isAdmin())) { $('loginBox').hidden = false; $('loginMsg').innerHTML = `로그인은 됐지만 관리자로 등록되지 않았어요. README 4단계의 SQL을 실행해줘.<br><span class="mute">user id: ${esc(s.user.id)}</span>`; $('logout').hidden = false; return; }
+  $('logout').hidden = false; start();
+}
+$('loginBtn').addEventListener('click', async () => {
+  $('loginMsg').textContent = '';
+  try { await api.signIn($('em').value.trim(), $('pw').value); $('loginBox').hidden = true; boot(); }
+  catch (e) { $('loginMsg').textContent = '로그인 실패: ' + K.errText(e); }
+});
+$('logout').addEventListener('click', async () => { await api.signOut(); location.reload(); });
+$('demoReset').addEventListener('click', async () => { if (await confirmBox('데모 데이터를 전부 지울까요?')) { await api.resetAll(); load(); } });
+
+async function start() {
+  $('app').hidden = false;
+  if (api.seedPrizesIfEmpty) { try { await api.seedPrizesIfEmpty(); } catch (e) { } }
+  await load(); route(); fillRules(); fillPrizes();
+  setInterval(() => { if (!document.hidden && !document.querySelector('.modal.on') && !document.activeElement?.matches('input,textarea,select')) load(); }, 30000);
+}
+async function load() {
+  try { D = await api.load(true); S = K.settingsOf(D); render(); }
+  catch (e) { toast('불러오기 실패: ' + K.errText(e)); }
+}
+function route() {
+  const v = (location.hash || '#approve').slice(1), ok = ['approve', 'board', 'rules', 'bonus', 'log'].includes(v) ? v : 'approve';
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + ok));
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === ok));
+}
+addEventListener('hashchange', route);
+
+function render() {
+  const pend = D.requests.filter(r => r.status === 'pending');
+  const N = S.boardSize || 0;
+  $('stats').innerHTML = [['대기 중 인증', pend.length + '건'], ['남은 쿠지권', calc.balance(D) + '장'], ['누적 공부', fmtMin(calc.totalMinutes(D))], ['오픈', `${D.draws.length} / ${N}`], ['전달 대기', D.draws.filter(d => !d.delivered).length + '개'], ['연속 공부', calc.currentStreak(D) + '일']].map(([a, b]) => `<div class="card"><span class="small mute">${a}</span><b>${esc(b)}</b></div>`).join('');
+  $('pDot').hidden = !pend.length;
+  renderPending(); renderDone(); renderBoard(); renderEvents(); renderLog();
+}
+
+/* ---------- 승인 ---------- */
+function renderPending() {
+  const pend = D.requests.filter(r => r.status === 'pending').sort((a, b) => a.study_date.localeCompare(b.study_date) || a.id - b.id);
+  const box = $('pending');
+  // 입력 중인 카드는 다시 그리지 않음
+  const keep = new Set(pend.map(r => r.id));
+  box.querySelectorAll('[data-r]').forEach(c => { if (!keep.has(+c.dataset.r)) c.remove(); });
+  if (!pend.length) { box.innerHTML = '<div class="card"><p class="empty" style="padding:0">대기 중인 인증이 없어요</p></div>'; return; }
+  box.querySelector('.card:not([data-r])')?.remove();
+  pend.forEach(r => {
+    if (box.querySelector(`[data-r="${r.id}"]`)) { updatePlan(r.id); return; }
+    const c = document.createElement('div'); c.className = 'card pend'; c.dataset.r = r.id;
+    const url = api.proofUrl(r.image_path);
+    c.innerHTML = `<img src="${esc(url)}" alt="공부 인증 캡처" data-big>
+      <div>
+        <div class="row" style="justify-content:space-between"><b>${esc(r.study_date)}</b><span class="small mute">신청 ${fmtMin(r.claimed_minutes)}</span></div>
+        ${r.note ? `<p class="small" style="margin:4px 0">"${esc(r.note)}"</p>` : ''}
+        <label>공부한 날짜</label><input type="date" data-k="d" value="${esc(r.study_date)}">
+        <label>인정 시간</label>
+        <div class="tm"><input type="number" min="0" max="24" data-k="h" value="${Math.floor(r.claimed_minutes / 60)}" aria-label="시간"><span>시간</span><input type="number" min="0" max="59" data-k="m" value="${r.claimed_minutes % 60}" aria-label="분"><span>분</span></div>
+        <button data-ocr style="width:100%;margin-top:8px">사진에서 시간 읽기</button>
+        <p class="small" data-ocrmsg></p>
+        <div class="plan" data-plan></div>
+        <input data-k="memo" placeholder="메모 (반려 사유 등, 여자친구에게 보여요)">
+        <div class="row" style="margin-top:8px"><button data-no style="flex:1">반려</button><button class="pri" data-yes style="flex:2">승인</button></div>
+      </div>`;
+    box.appendChild(c); updatePlan(r.id);
+  });
+}
+function cardVals(c) { const v = k => c.querySelector(`[data-k="${k}"]`).value; return { day: v('d'), min: (parseInt(v('h')) || 0) * 60 + (parseInt(v('m')) || 0), memo: v('memo').trim() }; }
+function updatePlan(id) {
+  const c = $('pending').querySelector(`[data-r="${id}"]`), r = D.requests.find(x => x.id === id); if (!c || !r) return;
+  const { day, min } = cardVals(c), rows = calc.plan(D, r, min, day), sum = rows.reduce((a, x) => a + x.tickets, 0);
+  const carryAfter = (calc.carry(D) + min) % 60;
+  c.querySelector('[data-plan]').innerHTML = rows.map(x => `<div><span>${esc(x.reason)}</span><b>+${x.tickets}</b></div>`).join('') + `<div class="sum"><span>승인하면 지급</span><b>${sum}장</b></div><div class="small mute"><span>남는 시간은 다음으로 이월: ${carryAfter}분</span></div>`;
+}
+$('pending').addEventListener('input', e => { const c = e.target.closest('[data-r]'); if (c) updatePlan(+c.dataset.r); });
+$('pending').addEventListener('click', async e => {
+  const c = e.target.closest('[data-r]'); if (!c) return;
+  const id = +c.dataset.r, r = D.requests.find(x => x.id === id);
+  if (e.target.matches('[data-big]')) { $('big').innerHTML = `<img src="${esc(e.target.src)}" alt="">`; $('bigM').classList.add('on'); return; }
+  if (e.target.matches('[data-ocr]')) {
+    const msg = c.querySelector('[data-ocrmsg]'); msg.textContent = '읽는 중… (처음엔 10초쯤 걸려요)'; e.target.disabled = true;
+    try {
+      const m = ocrCache[id] ?? await K.readStudyMinutes(c.querySelector('img').src); ocrCache[id] = m;
+      if (m == null) msg.textContent = '시간을 못 찾았어요. 사진 보고 직접 넣어줘';
+      else { c.querySelector('[data-k="h"]').value = Math.floor(m / 60); c.querySelector('[data-k="m"]').value = m % 60; msg.textContent = `사진에서 ${fmtMin(m)} 읽음 (신청 ${fmtMin(r.claimed_minutes)})`; updatePlan(id); }
+    } catch (err) { msg.textContent = '읽기 실패: ' + K.errText(err); }
+    e.target.disabled = false; return;
+  }
+  if (e.target.matches('[data-yes]')) {
+    const { day, min, memo } = cardVals(c);
+    if (!day || min <= 0) { toast('날짜와 시간을 확인해줘'); return; }
+    const older = D.requests.find(x => x.status === 'pending' && x.id !== id && x.study_date < day);
+    if (older && !(await confirmBox(`더 이전 날짜(${older.study_date}) 인증이 아직 대기 중이에요. 연속 공부 보상이 정확하려면 날짜 순서대로 승인하는 게 좋아요.\n그래도 승인할까요?`))) return;
+    e.target.disabled = true;
+    try {
+      const rows = calc.plan(D, r, min, day);
+      await api.insertGrants(rows);
+      await api.updateRequest(id, { status: 'approved', approved_minutes: min, study_date: day, admin_note: memo, decided_at: new Date().toISOString() });
+      c.remove(); toast(`승인! 쿠지권 ${rows.reduce((a, x) => a + x.tickets, 0)}장 지급`); await load();
+    } catch (err) { toast('승인 실패: ' + K.errText(err)); e.target.disabled = false; }
+  }
+  if (e.target.matches('[data-no]')) {
+    const { memo } = cardVals(c);
+    if (!(await confirmBox('이 인증을 반려할까요?' + (memo ? `\n사유: ${memo}` : '\n(메모 칸에 사유를 적으면 여자친구에게 보여요)')))) return;
+    try { await api.updateRequest(id, { status: 'rejected', admin_note: memo, decided_at: new Date().toISOString() }); c.remove(); await load(); }
+    catch (err) { toast('실패: ' + K.errText(err)); }
+  }
+});
+$('bigM').addEventListener('click', () => $('bigM').classList.remove('on'));
+function renderDone() {
+  const rs = D.requests.filter(r => r.status !== 'pending').sort((a, b) => b.id - a.id).slice(0, 20);
+  $('done').innerHTML = rs.length ? rs.map(r => { const got = D.grants.filter(g => g.request_id === r.id).reduce((a, g) => a + g.tickets, 0); return `<div><div><b>${esc(r.study_date)}</b> · ${fmtMin(r.status === 'approved' ? r.approved_minutes : r.claimed_minutes)}${r.admin_note ? `<div class="small mute">${esc(r.admin_note)}</div>` : ''}</div>${r.status === 'approved' ? `<span class="chip ok">승인 +${got}</span>` : '<span class="chip bad">반려</span>'}</div>`; }).join('') : '<p class="empty">아직 없어요</p>';
+}
+
+/* ---------- 판·상품 ---------- */
+let prows = [];
+function fillPrizes() { prows = D.prizes.map(p => ({ ...p })); $('lastOne').value = S.lastOne || ''; drawProws(); }
+function drawProws() {
+  $('prows').innerHTML = prows.map((p, i) => `<div class="prow" data-i="${i}"><input data-k="grade" value="${esc(p.grade)}" aria-label="등급"><input data-k="name" value="${esc(p.name)}" aria-label="상품"><input data-k="total" type="number" min="0" value="${p.total}" aria-label="장수"><button data-del aria-label="삭제">×</button></div>`).join('');
+  sumP();
+}
+function sumP() { const s = prows.reduce((a, p) => a + (+p.total || 0), 0); $('psum').innerHTML = `합계 <b style="color:var(--or2)">${s}장</b>${S.boardSize ? ` · 현재 판 ${S.boardSize}장` : ''}`; }
+$('prows').addEventListener('input', e => { const r = e.target.closest('.prow'); if (!r) return; const k = e.target.dataset.k; prows[r.dataset.i][k] = k === 'total' ? Math.max(0, Math.min(5000, parseInt(e.target.value) || 0)) : e.target.value; sumP(); });
+$('prows').addEventListener('click', async e => { if (!e.target.matches('[data-del]')) return; const i = +e.target.closest('.prow').dataset.i; if (prows[i].id && D.draws.some(d => d.prize_id === prows[i].id) && !(await confirmBox('이미 뽑힌 적 있는 상품이에요. 지우면 기록에서 이름이 사라져요. 지울까요?'))) return; prows.splice(i, 1); drawProws(); });
+$('addP').addEventListener('click', () => { prows.push({ grade: String.fromCharCode(65 + Math.min(prows.length, 25)), name: '', total: 10 }); drawProws(); });
+$('saveP').addEventListener('click', async () => {
+  const list = prows.filter(p => String(p.grade).trim() || String(p.name).trim()).map(p => ({ id: p.id, grade: String(p.grade).trim().replace(/상$/, '') || '?', name: String(p.name).trim(), total: +p.total || 0 }));
+  if (!list.length) { toast('상품을 하나 이상 넣어줘'); return; }
+  try { await api.savePrizes(list); await api.saveSettings({ ...(D.settings || {}), lastOne: $('lastOne').value.trim() }); toast('상품 저장됨'); await load(); fillPrizes(); }
+  catch (e) { toast('저장 실패: ' + K.errText(e)); }
+});
+function boardMismatch() {
+  if (!D.slots || !D.slots.length) return false;
+  const cnt = {}; D.slots.forEach(s => cnt[s.prize_id] = (cnt[s.prize_id] || 0) + 1);
+  return D.prizes.some(p => (cnt[p.id] || 0) !== p.total) || D.slots.some(s => !D.prizes.some(p => p.id === s.prize_id));
+}
+function renderBoard() {
+  const n = D.slots ? D.slots.length : 0, total = D.prizes.reduce((a, p) => a + p.total, 0);
+  $('boardInfo').textContent = n ? `판 ${n}장 · ${D.draws.length}장 오픈 · ${n - D.draws.length}장 남음` : `아직 판이 없어요. 상품을 저장한 뒤 '판 만들기'를 누르면 ${total}장이 무작위로 섞여요.`;
+  $('boardWarn').innerHTML = boardMismatch() ? `<div class="warn">상품 장수가 지금 판과 달라요. ${D.draws.length ? "'새 판 시작'" : "'다시 섞기'"}를 해야 반영돼요.</div>` : '';
+  $('deal').hidden = n > 0 && D.draws.length > 0;
+  $('deal').textContent = n ? '다시 섞기' : '판 만들기';
+  $('redeal').hidden = !(n > 0 && D.draws.length > 0);
+}
+async function doDeal(force) {
+  const total = D.prizes.reduce((a, p) => a + p.total, 0);
+  if (!total) { toast('상품 장수를 먼저 저장해줘'); return; }
+  try { const n = await api.deal(force); await api.saveSettings({ ...(D.settings || {}), boardSize: n }); toast(`${n}장 판 완성!`); await load(); }
+  catch (e) { toast(K.errText(e)); }
+}
+$('deal').addEventListener('click', async () => { if (await confirmBox(`${D.prizes.reduce((a, p) => a + p.total, 0)}장으로 판을 섞을까요?`)) doDeal(false); });
+$('redeal').addEventListener('click', async () => { if (await confirmBox(`지금까지 뽑은 ${D.draws.length}장 기록을 지우고 새 판을 시작해요. 쿠지권과 공부 기록은 그대로예요.`, '새 판')) doDeal(true); });
+
+/* ---------- 이벤트·규칙 ---------- */
+function renderEvents() {
+  const es = (D.events || []).slice().sort((a, b) => b.starts.localeCompare(a.starts));
+  $('evs').innerHTML = es.length ? es.map(e => `<div><div><b>${esc(e.title)}</b> <span class="chip">x${esc(e.mult)}</span><div class="small mute">${esc(e.starts)} ~ ${esc(e.ends)} ${e.ends < today() ? '(끝남)' : e.starts > today() ? '(예정)' : '(진행 중)'}</div></div><button data-ev="${e.id}" style="min-height:36px">삭제</button></div>`).join('') : '<p class="empty" style="padding:0">이벤트가 없어요</p>';
+}
+$('evS').value = today(); $('evE').value = K.addDays(today(), 6);
+$('addEv').addEventListener('click', async () => {
+  const e = { title: $('evT').value.trim() || '쿠지권 배수 이벤트', mult: parseFloat($('evM').value), starts: $('evS').value, ends: $('evE').value, message: $('evMsg').value.trim() };
+  if (!e.starts || !e.ends || e.ends < e.starts) { toast('기간을 확인해줘'); return; }
+  try { await api.saveEvent(e); $('evT').value = ''; $('evMsg').value = ''; toast('이벤트 추가됨'); await load(); } catch (err) { toast(K.errText(err)); }
+});
+$('evs').addEventListener('click', async e => { const b = e.target.closest('[data-ev]'); if (!b) return; if (await confirmBox('이 이벤트를 삭제할까요? (이미 지급된 쿠지권은 그대로)')) { await api.deleteEvent(+b.dataset.ev); load(); } });
+const pairs = (s, a, b) => s.split(/[,\n]/).map(x => x.split(':').map(y => parseFloat(y))).filter(x => x.length === 2 && x[0] > 0 && x[1] >= 0).map(x => ({ [a]: x[0], [b]: Math.round(x[1]) })).sort((p, q) => p[a] - q[a]);
+function fillRules() {
+  $('rT').value = S.title || ''; $('rPH').value = S.perHour || 1; $('rEN').value = S.examName || ''; $('rED').value = S.examDate || ''; $('rW').value = S.welcome || '';
+  $('rDGh').value = (S.dailyGoal?.min || 0) / 60; $('rDGt').value = S.dailyGoal?.t || 0; $('rWGh').value = (S.weeklyGoal?.min || 0) / 60; $('rWGt').value = S.weeklyGoal?.t || 0;
+  $('rMS').value = (S.milestones || []).map(m => `${m.h}:${m.t}`).join(', '); $('rST').value = (S.streaks || []).map(s => `${s.d}:${s.t}`).join(', ');
+  $('rSP').value = (S.spin || []).map(o => `${o.label},${o.tickets},${o.weight}`).join('\n');
+}
+$('saveR').addEventListener('click', async () => {
+  const spin = $('rSP').value.split('\n').map(l => l.split(',').map(x => x.trim())).filter(x => x.length >= 3 && x[0]).map(x => ({ label: x[0].slice(0, 12), tickets: Math.max(0, parseInt(x[1]) || 0), weight: Math.max(0, parseFloat(x[2]) || 0) }));
+  if (spin.length < 2) { toast('룰렛 칸은 2개 이상 필요해요'); return; }
+  const data = { ...(D.settings || {}), title: $('rT').value.trim() || '밍뚜쿠지', perHour: Math.max(1, parseInt($('rPH').value) || 1), examName: $('rEN').value.trim(), examDate: $('rED').value, welcome: $('rW').value.trim(),
+    dailyGoal: { min: Math.round((parseFloat($('rDGh').value) || 0) * 60), t: parseInt($('rDGt').value) || 0 }, weeklyGoal: { min: Math.round((parseFloat($('rWGh').value) || 0) * 60), t: parseInt($('rWGt').value) || 0 },
+    milestones: pairs($('rMS').value, 'h', 't'), streaks: pairs($('rST').value, 'd', 't'), spin };
+  try { await api.saveSettings(data); toast('규칙 저장됨'); await load(); fillRules(); } catch (e) { toast('저장 실패: ' + K.errText(e)); }
+});
+
+/* ---------- 깜짝 선물 ---------- */
+const PRE = [[1, '오늘도 고생 많았어. 푹 자!'], [3, '모의고사 잘 봤다며! 진짜 대단해'], [5, '한 과목 회독 끝낸 거 축하해'], [2, '힘든 날도 버틴 거 다 알아. 화이팅!'], [0, '보고 싶다. 공부 끝나면 전화해']];
+$('presets').innerHTML = PRE.map(([t, m], i) => `<button data-i="${i}">${t ? `+${t} · ` : ''}${esc(m.slice(0, 12))}…</button>`).join('');
+$('presets').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const [t, m] = PRE[+b.dataset.i]; $('bT').value = t; $('bM').value = m; });
+$('sendB').addEventListener('click', async () => {
+  const t = Math.max(0, parseInt($('bT').value) || 0), m = $('bM').value.trim();
+  if (!t && !m) { toast('쿠지권이나 편지 중 하나는 넣어줘'); return; }
+  try { await api.insertGrants([{ kind: 'bonus', tickets: t, message: m, reason: '깜짝 선물' }]); $('bM').value = ''; toast('보냈어요!'); await load(); } catch (e) { toast('실패: ' + K.errText(e)); }
+});
+
+/* ---------- 기록 ---------- */
+function renderLog() {
+  const only = $('onlyWait').checked, ds = D.draws.slice().sort((a, b) => b.draw_no - a.draw_no).filter(d => !only || !d.delivered);
+  $('draws').innerHTML = ds.length ? ds.map(d => `<div><input type="checkbox" data-d="${d.id}" ${d.delivered ? 'checked' : ''} aria-label="전달 완료"><div><b>${esc(pName(d.prize_id))}</b>${d.last_one && S.lastOne ? `<div class="small" style="color:var(--gold)">+ 라스트원상 · ${esc(S.lastOne)}</div>` : ''}<div class="small mute">${d.draw_no}번째 · ${esc(String(d.created_at).slice(0, 16).replace('T', ' '))}</div></div></div>`).join('') : `<p class="empty">${only ? '전달할 상품이 없어요' : '아직 없어요'}</p>`;
+  const gs = D.grants.slice().sort((a, b) => b.id - a.id).slice(0, 80);
+  $('grants').innerHTML = gs.length ? gs.map(g => `<div><div>${esc(g.reason || g.kind)}${g.message ? `<div class="small mute">${esc(g.message)}</div>` : ''}<div class="small mute">${esc(String(g.created_at).slice(0, 16).replace('T', ' '))}</div></div><b style="color:var(--or2)">+${g.tickets}</b><button data-g="${g.id}" style="min-height:34px;font-size:13px">취소</button></div>`).join('') : '<p class="empty">아직 없어요</p>';
+}
+$('onlyWait').addEventListener('change', renderLog);
+$('draws').addEventListener('change', async e => { const c = e.target.closest('[data-d]'); if (!c) return; try { await api.markDelivered(+c.dataset.d, c.checked); load(); } catch (err) { toast(K.errText(err)); } });
+$('grants').addEventListener('click', async e => {
+  const b = e.target.closest('[data-g]'); if (!b) return; const g = D.grants.find(x => x.id === +b.dataset.g);
+  if (g.kind === 'study') { toast('공부 시간 지급은 취소할 수 없어요 (이월 계산이 꼬여요). 보너스를 빼려면 다른 항목을 취소해줘'); return; }
+  if (await confirmBox(`'${g.reason || g.kind}' 지급(+${g.tickets})을 취소할까요?`)) { try { await api.deleteGrant(g.id); load(); } catch (err) { toast(K.errText(err)); } }
+});
+
+boot();
+}
+</script>
+</body>
+</html>

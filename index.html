@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>밍뚜쿠지</title>
+<meta name="claude:search" content="밍뚜쿠지: 공부 시간을 인증하면 쿠지권을 받아 1000장 쿠지판에서 한 장씩 오픈하는 키오스크 스타일 뽑기 사이트. 보라색 판 위의 주황 쿠지를 골라 화살표를 밀어 열고, 공부 인증 업로드, 이벤트·미션·룰렛, 당첨 보관함과 뱃지가 있다.">
+<meta name="description" content="밍뚜 공부 응원 쿠지 1000장">
+<meta name="theme-color" content="#120e2b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3l20 12v18L24 45 4 33V15z' fill='%23fff'/%3E%3Cpath d='M24 8l16 9.5v13L24 40 8 30.5v-13z' fill='%23ff7b14'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.dday{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.dday .g{font-size:26px;color:var(--gold)}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--vi);border-radius:16px;padding:22px 14px;cursor:pointer;background:rgba(143,120,255,.08);min-height:140px}
+.drop img{max-width:100%;max-height:300px;border-radius:10px}
+.drop input{display:none}
+.tm{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center}
+.tm input{text-align:center}
+.req{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.req img{width:48px;height:64px;object-fit:cover;border-radius:6px;flex:none;background:#000}
+.req div{flex:1}
+.mis{display:grid;gap:10px}
+.mis .card b.g{font-size:24px}
+.mtrack{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mtrack span{font-size:12px;border-radius:99px;padding:2px 9px;border:1px solid var(--line);color:var(--mute)}
+.mtrack span.ok{background:var(--or);border-color:var(--or);color:#fff}
+.spins{display:flex;gap:8px;flex-wrap:wrap}
+.wheel{width:min(76vw,320px);aspect-ratio:1;position:relative;margin:6px auto 12px}
+.wheel svg{width:100%;height:100%;transition:transform 3.6s cubic-bezier(.15,.85,.2,1)}
+.wheel::after{content:"";position:absolute;left:50%;top:-6px;transform:translateX(-50%);border:12px solid transparent;border-top:22px solid #fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.prize{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prize .tag{flex:none;width:58px;aspect-ratio:1.3;border-radius:6px;background:var(--or);position:relative}
+.prize .tag .plate{inset:8%}.prize .tag .plate .g{font-size:16px}
+.prize div{flex:1}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.bd{text-align:center;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.bd svg{width:40px;height:40px}
+.bd b{display:block;font-size:13px;margin-top:4px}
+.bd span{font-size:11px;color:var(--mute);line-height:1.3;display:block}
+.bd.off{opacity:.35;filter:grayscale(1)}
+.ledger{font-size:14px}
+.ledger div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ledger b{color:var(--or2);white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+  <div class="hdr">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l20 12v18L24 45 4 33V15z" fill="#fff"/><path d="M24 8l16 9.5v13L24 40 8 30.5v-13z" fill="#ff7b14"/><path d="M24 33s-9-5.4-9-11.2C15 18.6 17.3 17 19.6 17c2 0 3.4 1.3 4.4 2.8 1-1.5 2.4-2.8 4.4-2.8 2.3 0 4.6 1.6 4.6 4.8C33 27.6 24 33 24 33z" fill="#fff"/></svg>
+    <div><h1 id="ttl">밍뚜쿠지</h1><p id="welcome">1시간 공부하면 쿠지 1장</p></div>
+    <div class="tix" aria-live="polite"><small>내 쿠지권</small><b id="bal">0</b></div>
+  </div>
+  <div id="demo" class="demo" hidden>데모 모드예요. 지금은 이 브라우저에만 저장돼요. config.js에 Supabase 주소를 넣으면 실제로 같이 쓸 수 있어요. <a href="admin.html" style="color:#ffe08a">관리자 화면 열기</a></div>
+
+  <nav class="tabs" aria-label="메뉴">
+    <a href="#kuji" data-v="kuji">쿠지</a>
+    <a href="#study" data-v="study">공부 인증</a>
+    <a href="#event" data-v="event">이벤트<span class="dot" id="evDot" hidden></span></a>
+    <a href="#box" data-v="box">보관함<span class="dot" id="boxDot" hidden></span></a>
+  </nav>
+
+  <!-- 쿠지 -->
+  <section class="view" id="v-kuji">
+    <div id="evBanner"></div>
+    <div class="board">
+      <span class="badge" id="badge">남은 티켓</span>
+      <div class="pages" id="pages"></div>
+      <div class="kgrid" id="grid"><p class="empty">불러오는 중…</p></div>
+    </div>
+    <h2>상품 라인업</h2>
+    <div class="line" id="line"></div>
+    <p class="small mute">꽝 없음. 마지막 한 장을 연 사람은 라스트원상도 같이 받아요. 당첨되면 보관함에 저장돼요.</p>
+  </section>
+
+  <!-- 공부 인증 -->
+  <section class="view" id="v-study">
+    <div class="dday" id="dday"></div>
+    <div class="card">
+      <h3>열품타 캡처로 공부 인증하기</h3>
+      <p class="small mute" style="margin:0 0 10px">오늘 공부한 시간이 보이는 화면을 캡처해서 올려줘. 승인되면 1시간마다 쿠지권이 들어와요.</p>
+      <label class="drop" id="drop" for="file">
+        <input type="file" id="file" accept="image/*">
+        <span id="dropTxt"><b>캡처 사진 고르기</b><br><span class="small mute">눌러서 앨범에서 선택</span></span>
+        <img id="prev" alt="" hidden>
+      </label>
+      <p class="small" id="ocr" aria-live="polite"></p>
+      <label for="sdate">공부한 날짜</label>
+      <input type="date" id="sdate">
+      <label>공부 시간</label>
+      <div class="tm"><input id="sh" type="number" inputmode="numeric" min="0" max="24" aria-label="시간"><span>시간</span><input id="sm" type="number" inputmode="numeric" min="0" max="59" aria-label="분"><span>분</span></div>
+      <label for="note">한마디 (선택)</label>
+      <input id="note" maxlength="100" placeholder="오늘은 행정법 회독!">
+      <button class="pri" id="send" style="width:100%;margin-top:14px">인증 보내기</button>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="card"><span class="small mute">누적 공부 시간</span><div class="g" id="totH" style="font-size:28px;margin-top:4px">0</div></div>
+      <div class="card"><span class="small mute">다음 쿠지권까지</span><div class="g" id="nextT" style="font-size:28px;margin-top:4px">60분</div></div>
+    </div>
+    <h2>내 인증 기록</h2>
+    <div id="reqs" class="card"></div>
+  </section>
+
+  <!-- 이벤트 -->
+  <section class="view" id="v-event">
+    <div id="evList"></div>
+    <h2>인증 룰렛</h2>
+    <div class="card">
+      <p class="small mute" style="margin:0 0 10px">공부 인증이 승인된 날마다 한 번씩 돌릴 수 있어요.</p>
+      <div class="spins" id="spins"></div>
+    </div>
+    <h2>공부 미션</h2>
+    <div class="mis" id="missions"></div>
+  </section>
+
+  <!-- 보관함 -->
+  <section class="view" id="v-box">
+    <h2 style="margin-top:4px">당첨 상품</h2>
+    <div class="card" id="prizes"></div>
+    <h2>편지함</h2>
+    <div id="letters"></div>
+    <h2>뱃지</h2>
+    <div class="badges" id="badges"></div>
+    <h2>쿠지권 내역</h2>
+    <div class="card ledger" id="ledger"></div>
+  </section>
+</main>
+
+<!-- 쿠지 오픈 -->
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="쿠폰 오픈">
+  <button class="x" id="ovX" aria-label="닫기">×</button>
+  <div class="msg" id="msg"></div>
+  <div class="cp" id="cp">
+    <div class="under"><div class="plate" id="plate" hidden><div class="g" id="gr"></div></div><div class="wait" id="wait">오픈 중…</div></div>
+    <div class="cover" id="cover">
+      <svg class="ln" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M14 14H230l56 40V186H14z" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M240 10l50 36" stroke="rgba(255,255,255,.7)" stroke-width="1.2" stroke-dasharray="3 4"/><path d="M0 150C90 120 150 200 300 110" stroke="rgba(255,255,255,.25)" fill="none"/></svg>
+      <div class="mid">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l20 12v18L24 45 4 33V15z" fill="#fff"/><path d="M24 8l16 9.5v13L24 40 8 30.5v-13z" fill="#ff7b14"/><path d="M24 33s-9-5.4-9-11.2C15 18.6 17.3 17 19.6 17c2 0 3.4 1.3 4.4 2.8 1-1.5 2.4-2.8 4.4-2.8 2.3 0 4.6 1.6 4.6 4.8C33 27.6 24 33 24 33z" fill="#fff"/></svg>
+        <div class="nm" id="cpName">밍뚜쿠지</div>
+        <div class="bc" id="bc"></div>
+      </div>
+    </div>
+    <div class="curl" id="curl"></div>
+    <div class="tab" id="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
+  <button class="okb" id="ok">확인</button>
+</div>
+
+<!-- 룰렛 -->
+<div class="modal" id="wheelM" role="dialog" aria-modal="true" aria-label="인증 룰렛">
+  <div class="box" style="text-align:center">
+    <h3 id="wheelT">인증 룰렛</h3>
+    <div class="wheel"><svg id="wheel" viewBox="-100 -100 200 200"></svg></div>
+    <p class="msg" id="wheelR" style="min-height:2em"></p>
+    <button class="pri" id="wheelGo" style="width:100%">돌리기</button>
+    <button id="wheelX" style="width:100%;margin-top:8px">닫기</button>
+  </div>
+</div>
+
+<!-- 편지 -->
+<div class="modal" id="letterM" role="dialog" aria-modal="true" aria-label="편지">
+  <div class="box">
+    <div class="letter" id="letterBody"></div>
+    <button class="pri" id="letterX" style="width:100%;margin-top:12px">고마워!</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+{
+const K = window.Kuji, { api, calc, esc, fmtMin, today, addDays } = K;
+const $ = id => document.getElementById(id);
+const PER_PAGE = 50;
+const BAND = ['#f5b400', '#ff4f8b', '#8f78ff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff'];
+const EM = '<svg class="em" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l20 12v18L24 45 4 33V15z" fill="#fff"/><path d="M24 8l16 9.5v13L24 40 8 30.5v-13z" fill="#ff7b14"/><path d="M24 33s-9-5.4-9-11.2C15 18.6 17.3 17 19.6 17c2 0 3.4 1.3 4.4 2.8 1-1.5 2.4-2.8 4.4-2.8 2.3 0 4.6 1.6 4.6 4.8C33 27.6 24 33 24 33z" fill="#fff"/></svg>';
+let D = null, S = {}, page = 0, busy = false, justOpened = -1;
+const store = { get(k, d) { try { const v = localStorage.getItem('mk-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('mk-' + k, JSON.stringify(v)); } catch (e) { } } };
+
+if (K.DEMO) $('demo').hidden = false;
+$('bc').innerHTML = Array.from({ length: 16 }, () => '<i></i>').join('');
+$('sdate').value = today(); $('sdate').max = today();
+
+function toast(t, ms = 2600) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), ms); }
+const prizeIdx = id => D.prizes.findIndex(p => p.id === id);
+const plateHTML = (pid, big) => { const i = prizeIdx(pid), p = D.prizes[i]; return `<div class="plate" style="--band:${BAND[Math.max(0, i) % BAND.length]}"><div class="g">${p ? K.gradeLabel(p.grade) : '?'}<small>상</small></div></div>`; };
+
+/* ---------- 탭 ---------- */
+function route() {
+  const v = (location.hash || '#kuji').slice(1);
+  const ok = ['kuji', 'study', 'event', 'box'].includes(v) ? v : 'kuji';
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + ok));
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === ok));
+  if (ok === 'box') { store.set('seenBox', D ? D.draws.length + D.grants.filter(g => g.kind === 'bonus').length : 0); $('boxDot').hidden = true; }
+  if (ok === 'event') { store.set('seenEv', D ? (D.events || []).length : 0); $('evDot').hidden = true; }
+}
+addEventListener('hashchange', route);
+
+/* ---------- 불러오기 ---------- */
+async function load(first) {
+  if (busy) return;
+  try {
+    D = await api.load(false); S = K.settingsOf(D);
+    render(); if (first) notify();
+  } catch (e) { if (first) $('grid').innerHTML = `<p class="empty">불러오지 못했어요: ${esc(K.errText(e))}</p>`; }
+}
+
+function render() {
+  $('ttl').textContent = S.title || '밍뚜쿠지'; document.title = S.title || '밍뚜쿠지';
+  $('cpName').textContent = S.title || '밍뚜쿠지';
+  $('welcome').textContent = S.welcome || '';
+  $('bal').textContent = calc.balance(D);
+  renderKuji(); renderStudy(); renderEvent(); renderBox();
+  const nb = D.draws.length + D.grants.filter(g => g.kind === 'bonus').length;
+  $('boxDot').hidden = nb <= store.get('seenBox', 0);
+  $('evDot').hidden = (D.events || []).length <= store.get('seenEv', 0) && !pendingSpins().length;
+  route();
+}
+
+/* ---------- 쿠지판 ---------- */
+function renderKuji() {
+  const N = S.boardSize || 0, opened = new Map(D.draws.map(d => [d.slot, d]));
+  const ev = calc.activeEvent(D, today());
+  $('evBanner').innerHTML = ev ? `<div class="banner"><span class="g">x${esc(ev.mult)}</span><span>${esc(ev.title)} 진행 중 · ${esc(ev.ends.slice(5).replace('-', '/'))}까지<br><span class="small">${esc(ev.message || '이 기간에 인증한 공부 시간은 쿠지권이 더 나와요')}</span></span></div>` : '';
+  if (!N) { $('badge').textContent = '판 준비 중'; $('pages').innerHTML = ''; $('grid').innerHTML = '<p class="empty">아직 쿠지판이 준비되지 않았어요. 조금만 기다려줘!</p>'; renderLine(); return; }
+  $('badge').textContent = `남은 티켓 ${N - D.draws.length} / ${N}`;
+  const P = Math.ceil(N / PER_PAGE); page = Math.min(page, P - 1);
+  let ph = '';
+  for (let p = 0; p < P; p++) { let left = 0; for (let s = p * PER_PAGE + 1; s <= Math.min(N, (p + 1) * PER_PAGE); s++) if (!opened.has(s)) left++; ph += `<button data-p="${p}" class="${p === page ? 'on' : ''}${left ? '' : ' zero'}">${p + 1}판<small>${left}장</small></button>`; }
+  $('pages').innerHTML = ph;
+  let gh = '';
+  for (let s = page * PER_PAGE + 1; s <= Math.min(N, (page + 1) * PER_PAGE); s++) {
+    const d = opened.get(s);
+    gh += d ? `<div class="tk o${s === justOpened ? ' mine' : ''}" title="${s}번">${plateHTML(d.prize_id)}</div>` : `<button class="tk c" data-s="${s}" aria-label="${s}번 쿠지">${EM}</button>`;
+  }
+  $('grid').innerHTML = gh;
+  renderLine();
+}
+function renderLine() {
+  const rem = calc.remaining(D), N = S.boardSize || 0;
+  $('line').innerHTML = D.prizes.map((p, i) => `<div class="pz${rem[p.id] ? '' : ' out'}"><div class="tag">${plateHTML(p.id)}</div><div><b>${esc(p.name)}</b><span>남은 ${rem[p.id]} / ${p.total}</span></div></div>`).join('')
+    + (S.lastOne ? `<div class="pz last${N && D.draws.length >= N ? ' out' : ''}"><div class="tag" style="background:var(--gold)"><div class="plate" style="--band:#ff4f8b"><div class="g" style="font-size:12px">LAST</div></div></div><div><b>라스트원상 · ${esc(S.lastOne)}</b><span>마지막 1장 연 사람</span></div></div>` : '');
+}
+$('pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; page = +b.dataset.p; renderKuji(); });
+
+/* ---------- 오픈 연출 ---------- */
+let cur = -1, prog = 0, drag = false, phase = '', x0 = 0;
+const cp = $('cp'), cover = $('cover'), tab = $('tab'), curl = $('curl');
+function setProg(p) { const pc = p * 100; cover.style.clipPath = `inset(0 0 0 ${pc}%)`; tab.style.left = pc + '%'; curl.style.left = `calc(${pc}% - 3%)`; curl.style.opacity = p > .01 ? 1 : 0; }
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.tk.c'); if (!b) return;
+  if (calc.balance(D) <= 0) { toast('쿠지권이 없어요. 공부 인증하고 받아요!'); return; }
+  cur = +b.dataset.s; prog = 0; phase = 'tear'; busy = true;
+  cp.className = 'cp'; setProg(0); $('plate').hidden = true; $('wait').hidden = false;
+  $('msg').innerHTML = '쿠폰을 오픈합니다.<small>화살표 부분을 오른쪽으로 밀어주세요.</small>';
+  $('ok').classList.remove('show'); $('ovX').hidden = false;
+  cp.style.animation = 'none'; cp.offsetHeight; cp.style.animation = '';
+  $('ov').classList.add('on');
+});
+cp.addEventListener('pointerdown', e => { if (phase !== 'tear') return; drag = true; cp.classList.remove('back'); x0 = cp.getBoundingClientRect().left; try { cp.setPointerCapture(e.pointerId); } catch (_) { } });
+cp.addEventListener('pointermove', e => { if (!drag) return; const p = Math.min(1, Math.max(0, (e.clientX - x0) / cp.clientWidth)); if (p > prog) { prog = p; setProg(p); } if (prog >= .72) { drag = false; finish(); } });
+const end = () => { if (!drag) return; drag = false; if (phase === 'tear') { cp.classList.add('back'); prog = 0; setProg(0); } };
+cp.addEventListener('pointerup', end); cp.addEventListener('pointercancel', end);
+async function finish() {
+  phase = 'opening'; $('ovX').hidden = true;
+  cp.classList.add('opened');
+  let r;
+  try { r = await api.draw(cur); }
+  catch (e) { closeOv(); toast(K.errText(e)); load(); return; }
+  const i = prizeIdx(r.prize_id), p = D.prizes[i] || { grade: '?', name: '' };
+  $('gr').innerHTML = `${K.gradeLabel(p.grade)}<small>상</small>`; $('plate').style.setProperty('--band', BAND[Math.max(0, i) % BAND.length]);
+  $('wait').hidden = true; $('plate').hidden = false;
+  phase = 'done';
+  setTimeout(() => {
+    $('msg').innerHTML = `<span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>${r.last_one && S.lastOne ? `<small style="color:var(--gold)">+ 라스트원상 · ${esc(S.lastOne)}</small>` : ''}`;
+    $('ok').classList.add('show');
+    if (i <= 1 || r.last_one) burst();
+    try { navigator.vibrate && navigator.vibrate(i <= 1 ? [60, 40, 140] : 40); } catch (e) { }
+  }, 380);
+}
+function closeOv() { $('ov').classList.remove('on'); phase = ''; busy = false; }
+$('ok').addEventListener('click', () => { justOpened = cur; closeOv(); load().then(() => { justOpened = -1; }); });
+$('ovX').addEventListener('click', () => { if (phase === 'tear') closeOv(); });
+function burst() {
+  const b = document.createElement('div'); b.className = 'burst';
+  const C = ['#ffd400', '#ff4f8b', '#8f78ff', '#3ec6ff', '#ff7b14', '#fff'];
+  b.innerHTML = Array.from({ length: 70 }, () => { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 300; return `<i style="background:${C[Math.floor(Math.random() * C.length)]};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d + 220}px;--r:${Math.random() * 720}deg"></i>`; }).join('');
+  document.body.appendChild(b); setTimeout(() => b.remove(), 1600);
+}
+
+/* ---------- 공부 인증 ---------- */
+let file = null;
+$('file').addEventListener('change', async e => {
+  file = e.target.files[0]; if (!file) return;
+  const url = URL.createObjectURL(file); $('prev').src = url; $('prev').hidden = false; $('dropTxt').hidden = true;
+  $('ocr').textContent = '캡처에서 공부 시간 읽는 중…';
+  try {
+    const m = await K.readStudyMinutes(url);
+    if (m != null) { $('sh').value = Math.floor(m / 60); $('sm').value = m % 60; $('ocr').textContent = `${fmtMin(m)}으로 읽었어요. 다르면 직접 고쳐줘!`; }
+    else $('ocr').textContent = '시간을 못 읽었어요. 아래에 직접 적어줘!';
+  } catch (err) { $('ocr').textContent = '자동 읽기가 안 돼서 직접 적어줘!'; }
+});
+$('send').addEventListener('click', async () => {
+  const h = parseInt($('sh').value) || 0, m = parseInt($('sm').value) || 0, min = h * 60 + m, day = $('sdate').value;
+  if (!file) { toast('캡처 사진을 먼저 골라줘'); return; }
+  if (!day || day > today()) { toast('날짜를 확인해줘'); return; }
+  if (min <= 0 || min > 1440) { toast('공부 시간을 확인해줘'); return; }
+  const b = $('send'); b.disabled = true; b.textContent = '보내는 중…';
+  try {
+    const path = await api.uploadProof(file);
+    await api.submitRequest({ image_path: path, study_date: day, claimed_minutes: min, note: $('note').value.trim() });
+    toast('인증 보냈어요! 승인되면 쿠지권이 들어와요');
+    file = null; $('file').value = ''; $('prev').hidden = true; $('dropTxt').hidden = false; $('ocr').textContent = ''; $('sh').value = ''; $('sm').value = ''; $('note').value = '';
+    await load();
+  } catch (e) { toast('보내지 못했어요: ' + K.errText(e)); }
+  b.disabled = false; b.textContent = '인증 보내기';
+});
+function renderStudy() {
+  if (S.examDate) { const dd = Math.round((K.parseDay(S.examDate) - K.parseDay(today())) / 864e5); $('dday').innerHTML = `<span class="g">${dd > 0 ? 'D-' + dd : dd === 0 ? 'D-DAY' : 'D+' + (-dd)}</span><span>${esc(S.examName || '시험')}까지<br><span class="small mute">${esc(S.examDate.replace(/-/g, '.'))}</span></span>`; } else $('dday').innerHTML = '';
+  $('totH').textContent = fmtMin(calc.totalMinutes(D));
+  $('nextT').textContent = fmtMin(60 - calc.carry(D) % 60);
+  const rs = D.requests.slice().sort((a, b) => b.id - a.id).slice(0, 30);
+  $('reqs').innerHTML = rs.length ? rs.map(r => {
+    const got = D.grants.filter(g => g.request_id === r.id).reduce((a, g) => a + g.tickets, 0);
+    const st = r.status === 'approved' ? `<span class="chip ok">승인 +${got}장</span>` : r.status === 'rejected' ? `<span class="chip bad">반려</span>` : '<span class="chip wait">확인 중</span>';
+    return `<div class="req"><img src="${esc(api.proofUrl(r.image_path))}" alt="" loading="lazy"><div><b>${esc(r.study_date.slice(5).replace('-', '/'))}</b> · ${fmtMin(r.status === 'approved' ? r.approved_minutes : r.claimed_minutes)} ${st}${r.admin_note ? `<div class="small mute">${esc(r.admin_note)}</div>` : ''}</div></div>`;
+  }).join('') : '<p class="empty">아직 인증 기록이 없어요</p>';
+}
+
+/* ---------- 이벤트 ---------- */
+const pendingSpins = () => { const done = new Set(D.spins.map(s => s.study_date)); return [...calc.approvedDates(D)].filter(d => !done.has(d) && d >= addDays(today(), -13)).sort().reverse(); };
+function renderEvent() {
+  const t = today(), evs = (D.events || []).filter(e => e.ends >= t).sort((a, b) => a.starts.localeCompare(b.starts));
+  $('evList').innerHTML = evs.length ? evs.map(e => `<div class="banner" style="${e.starts > t ? 'background:linear-gradient(100deg,#4a3cc0,#8f78ff)' : ''}"><span class="g">x${esc(e.mult)}</span><span>${esc(e.title)} ${e.starts > t ? '<span class="chip" style="border-color:#fff">예정</span>' : ''}<br><span class="small">${esc(e.starts.slice(5).replace('-', '/'))} ~ ${esc(e.ends.slice(5).replace('-', '/'))} · ${esc(e.message || '이 기간 공부 시간은 쿠지권 배수 지급')}</span></span></div>`).join('') : '';
+  const ps = pendingSpins();
+  $('spins').innerHTML = ps.length ? ps.map(d => `<button class="vio" data-d="${d}">${esc(d.slice(5).replace('-', '/'))} 룰렛 돌리기</button>`).join('') : '<p class="empty" style="padding:0">지금 돌릴 수 있는 룰렛이 없어요. 공부 인증이 승인되면 생겨요!</p>';
+  const tm = calc.dayMinutes(D, t), wm = calc.weekMinutes(D, t), tot = calc.totalMinutes(D), st = calc.currentStreak(D);
+  const dg = S.dailyGoal || {}, wg = S.weeklyGoal || {};
+  const nextS = (S.streaks || []).find(s => s.d > st), nextM = (S.milestones || []).find(m => m.h * 60 > tot);
+  const pct = (a, b) => b ? Math.min(100, a / b * 100) : 0;
+  const cards = [];
+  if (dg.min) cards.push(`<div class="card"><h3>오늘의 목표 · 쿠지권 +${dg.t}</h3><p class="small mute" style="margin:0 0 8px">하루 ${fmtMin(dg.min)} 공부 인증하면 보너스</p><div class="row" style="justify-content:space-between"><b class="g">${fmtMin(tm)}</b><span class="small mute">/ ${fmtMin(dg.min)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct(tm, dg.min)}%"></i></div></div>`);
+  if (wg.min) cards.push(`<div class="card"><h3>이번 주 미션 · 쿠지권 +${wg.t}</h3><p class="small mute" style="margin:0 0 8px">월~일 합계 ${fmtMin(wg.min)}</p><div class="row" style="justify-content:space-between"><b class="g">${fmtMin(wm)}</b><span class="small mute">/ ${fmtMin(wg.min)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct(wm, wg.min)}%"></i></div></div>`);
+  cards.push(`<div class="card"><h3>연속 공부</h3><p class="small mute" style="margin:0 0 8px">${nextS ? `${nextS.d}일 연속이면 쿠지권 +${nextS.t}` : '모든 연속 보상 달성!'}</p><div class="row" style="justify-content:space-between"><b class="g">${st}일째</b>${nextS ? `<span class="small mute">/ ${nextS.d}일</span>` : ''}</div>${nextS ? `<div class="bar" style="margin-top:6px"><i style="width:${pct(st, nextS.d)}%"></i></div>` : ''}<div class="mtrack">${(S.streaks || []).map(s => `<span class="${D.grants.some(g => g.kind === 'streak' && g.reason === `${s.d}일 연속 공부`) ? 'ok' : ''}">${s.d}일 +${s.t}</span>`).join('')}</div></div>`);
+  cards.push(`<div class="card"><h3>누적 공부 시간 보상</h3><p class="small mute" style="margin:0 0 8px">${nextM ? `${nextM.h}시간 달성하면 쿠지권 +${nextM.t}` : '모든 누적 보상 달성!'}</p><div class="row" style="justify-content:space-between"><b class="g">${fmtMin(tot)}</b>${nextM ? `<span class="small mute">/ ${nextM.h}시간</span>` : ''}</div>${nextM ? `<div class="bar" style="margin-top:6px"><i style="width:${pct(tot, nextM.h * 60)}%"></i></div>` : ''}<div class="mtrack">${(S.milestones || []).map(m => `<span class="${tot >= m.h * 60 ? 'ok' : ''}">${m.h}h +${m.t}</span>`).join('')}</div></div>`);
+  $('missions').innerHTML = cards.join('');
+}
+
+/* 룰렛 */
+let spinDay = '', rot = 0;
+function drawWheel() {
+  const o = S.spin || [], n = o.length || 1, C = ['#ff7b14', '#8f78ff', '#ff4f8b', '#3ec6ff', '#ffd400', '#53d39a', '#c08bff', '#ff9d5c'];
+  let h = ''; o.forEach((x, i) => {
+    const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2, am = (a0 + a1) / 2;
+    h += `<path d="M0 0L${95 * Math.cos(a0)} ${95 * Math.sin(a0)}A95 95 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${95 * Math.cos(a1)} ${95 * Math.sin(a1)}Z" fill="${C[i % C.length]}" stroke="#221b55" stroke-width="2"/>`;
+    h += `<text x="${60 * Math.cos(am)}" y="${60 * Math.sin(am)}" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate(${am * 180 / Math.PI + 90} ${60 * Math.cos(am)} ${60 * Math.sin(am)})">${esc(x.label)}</text>`;
+  });
+  $('wheel').innerHTML = h + '<circle r="14" fill="#fff"/><circle r="97" fill="none" stroke="#fff" stroke-width="3"/>';
+}
+$('spins').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; spinDay = b.dataset.d; drawWheel(); $('wheelT').textContent = `${spinDay.slice(5).replace('-', '/')} 인증 룰렛`; $('wheelR').textContent = ''; $('wheelGo').disabled = false; $('wheelM').classList.add('on'); });
+$('wheelGo').addEventListener('click', async () => {
+  $('wheelGo').disabled = true; busy = true;
+  try {
+    const r = await api.spin(spinDay), o = S.spin || [], n = o.length || 1;
+    let i = o.findIndex(x => x.label === r.label); if (i < 0) i = 0;
+    const target = 360 - (i + .5) * (360 / n) + (Math.random() - .5) * (300 / n);
+    rot = rot - (rot % 360) + 360 * 6 + target; $('wheel').style.transform = `rotate(${rot}deg)`;
+    setTimeout(() => { $('wheelR').textContent = r.tickets > 0 ? `${r.label}! 쿠지권 ${r.tickets}장 받았어요` : '아쉽게 꽝! 내일 또 돌려요'; if (r.tickets >= 2) burst(); busy = false; load(); }, 3700);
+  } catch (e) { $('wheelR').textContent = K.errText(e); busy = false; }
+});
+$('wheelX').addEventListener('click', () => $('wheelM').classList.remove('on'));
+
+/* ---------- 보관함 ---------- */
+const BADGE_ICON = c => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="${c}"/><path d="M20 12l2.6 5.4 5.9.8-4.3 4.1 1 5.8L20 25.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" fill="#fff"/></svg>`;
+function maxStreak() { const ds = [...calc.approvedDates(D)].sort(); let best = 0, run = 0, prev = ''; ds.forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; }); return best; }
+function renderBox() {
+  const ds = D.draws.slice().sort((a, b) => b.draw_no - a.draw_no);
+  $('prizes').innerHTML = ds.length ? ds.map(d => { const p = D.prizes.find(x => x.id === d.prize_id) || { name: '' }; return `<div class="prize"><div class="tag">${plateHTML(d.prize_id)}</div><div><b>${esc(p.name)}</b>${d.last_one && S.lastOne ? `<div class="small" style="color:var(--gold)">+ 라스트원상 · ${esc(S.lastOne)}</div>` : ''}<div class="small mute">${d.draw_no}번째 · ${esc(String(d.created_at).slice(5, 10).replace('-', '/'))}</div></div>${d.delivered ? '<span class="chip ok">받음</span>' : '<span class="chip wait">전달 대기</span>'}</div>`; }).join('') : '<p class="empty">아직 뽑은 쿠지가 없어요</p>';
+  const ls = D.grants.filter(g => g.kind === 'bonus').sort((a, b) => b.id - a.id);
+  $('letters').innerHTML = ls.length ? ls.map(g => `<div class="letter" style="margin-bottom:10px"><p>${esc(g.message || g.reason || '깜짝 선물!')}</p>${g.tickets ? `<span class="t">쿠지권 +${g.tickets}</span>` : ''} <span class="small" style="color:#9b8770">${esc(String(g.created_at).slice(5, 10).replace('-', '/'))}</span></div>`).join('') : '<p class="empty">아직 편지가 없어요</p>';
+  const tot = calc.totalMinutes(D) / 60, n = D.draws.length, top = new Set(D.prizes.slice(0, 2).map(p => p.id)), ms = maxStreak();
+  const B = [
+    ['첫 쿠지', '쿠지 1장 오픈', n >= 1, '#ff7b14'], ['쿠지 10장', '10장 오픈', n >= 10, '#ff7b14'], ['쿠지 50장', '50장 오픈', n >= 50, '#ff7b14'], ['쿠지 100장', '100장 오픈', n >= 100, '#ff4f8b'], ['쿠지 300장', '300장 오픈', n >= 300, '#ff4f8b'], ['쿠지 500장', '500장 오픈', n >= 500, '#f5b400'],
+    ['대박', `${D.prizes.slice(0, 2).map(p => K.gradeLabel(p.grade) + '상').join('·')} 당첨`, D.draws.some(d => top.has(d.prize_id)), '#f5b400'],
+    ['첫 인증', '공부 인증 첫 승인', tot > 0, '#53d39a'], ['10시간', '누적 10시간', tot >= 10, '#53d39a'], ['100시간', '누적 100시간', tot >= 100, '#3ec6ff'], ['300시간', '누적 300시간', tot >= 300, '#8f78ff'], ['500시간', '누적 500시간', tot >= 500, '#f5b400'],
+    ['3일 연속', '3일 연속 공부', ms >= 3, '#53d39a'], ['일주일', '7일 연속 공부', ms >= 7, '#3ec6ff'], ['한 달', '30일 연속 공부', ms >= 30, '#f5b400'],
+    ['목표 달성', '하루 목표 첫 달성', D.grants.some(g => g.kind === 'daily'), '#ff4f8b'], ['주간 미션', '주간 미션 첫 달성', D.grants.some(g => g.kind === 'weekly'), '#8f78ff'], ['럭키', '룰렛 당첨 5번', D.spins.filter(s => s.tickets > 0).length >= 5, '#ffd400']
+  ];
+  $('badges').innerHTML = B.map(([t, d, ok, c]) => `<div class="bd${ok ? '' : ' off'}">${BADGE_ICON(c)}<b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('');
+  const L = D.grants.slice().sort((a, b) => b.id - a.id).slice(0, 40);
+  $('ledger').innerHTML = `<div><span>받은 쿠지권 합계</span><b>${calc.earned(D)}장</b></div><div><span>사용한 쿠지권</span><b>${n}장</b></div>` + L.map(g => `<div><span>${esc(String(g.created_at).slice(5, 10).replace('-', '/'))} ${esc(g.reason || (g.kind === 'bonus' ? '깜짝 선물' : ''))}</span><b>+${g.tickets}</b></div>`).join('');
+}
+
+/* ---------- 알림 ---------- */
+function notify() {
+  const seen = store.get('seenGrant', 0), fresh = D.grants.filter(g => g.id > seen);
+  const maxId = D.grants.reduce((a, g) => Math.max(a, g.id), 0);
+  store.set('seenGrant', maxId);
+  if (!seen && D.grants.length > 3) return;
+  const letter = fresh.filter(g => g.kind === 'bonus' && g.message).sort((a, b) => b.id - a.id)[0];
+  const sum = fresh.reduce((a, g) => a + g.tickets, 0);
+  if (letter) { $('letterBody').innerHTML = `<div class="from">밍뚜에게</div><p>${esc(letter.message)}</p>${letter.tickets ? `<span class="t">쿠지권 +${letter.tickets}</span>` : ''}`; $('letterM').classList.add('on'); }
+  else if (sum > 0) toast(`새 쿠지권 +${sum}장! ${fresh.map(g => g.reason).filter(Boolean).slice(0, 3).join(', ')}`, 4200);
+}
+$('letterX').addEventListener('click', () => $('letterM').classList.remove('on'));
+
+load(true);
+setInterval(() => { if (!document.hidden) load(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+}
+</script>
+</body>
+</html>
