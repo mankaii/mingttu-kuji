@@ -2,15 +2,16 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>밍뚜쿠지</title>
-<meta name="claude:search" content="밍뚜쿠지: 공부 시간을 인증하면 쿠지권을 받아 1000장 쿠지판에서 한 장씩 오픈하는 키오스크 스타일 뽑기 사이트. 보라색 판 위의 주황 쿠지를 골라 화살표를 밀어 열고, 공부 인증 업로드, 이벤트·미션·룰렛, 당첨 보관함과 뱃지가 있다.">
+<meta name="claude:search" content="밍뚜쿠지: 공부 시간을 인증하면 쿠지권을 받아 1000장 쿠지판에서 한 장씩 뜯는 귀여운 뽑기 사이트. 귤 캐릭터 귤이가 응원하고, 현황판에 등급별 남은 수와 내가 뽑은 상품이 보이며, 종이 쿠지를 밀어 뜯으면 당첨지가 드러나고 등급별 효과음이 난다.">
 <meta name="description" content="밍뚜 공부 응원 쿠지 1000장">
-<meta name="theme-color" content="#120e2b">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3l20 12v18L24 45 4 33V15z' fill='%23fff'/%3E%3Cpath d='M24 8l16 9.5v13L24 40 8 30.5v-13z' fill='%23ff7b14'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#fff3e8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='56' r='38' fill='%23ffa53d'/%3E%3Cpath d='M50 18q14-12 24 0q-12 9-24 0z' fill='%2377cf6e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/app.css">
 <style>
 .dday{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .dday .g{font-size:26px;color:var(--gold)}
@@ -85,41 +86,48 @@
 </head>
 <body>
 <main>
-  <div class="hdr">
-    <span class="logo" id="hdrMascot"></span>
-    <div><h1 id="ttl">밍뚜쿠지</h1><p id="welcome">1시간 공부하면 쿠지 1장</p></div>
+  <header class="top">
+    <span class="m" data-m="normal"></span>
+    <div class="grow"><h1 id="ttl">밍뚜쿠지</h1><p id="welcome">1시간 공부하면 쿠지 1장</p></div>
     <button class="snd" id="snd" aria-label="소리 켜기/끄기"></button>
-    <div class="tix" aria-live="polite"><small>내 쿠지권</small><b id="bal">0</b></div>
-  </div>
-  <div id="demo" class="demo" hidden>데모 모드예요. 지금은 이 브라우저에만 저장돼요. config.js에 Supabase 주소를 넣으면 실제로 같이 쓸 수 있어요. <a href="admin.html" style="color:#b7791f">관리자 화면 열기</a></div>
+    <div class="pill" aria-live="polite" title="내 쿠지권"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg><b id="bal">0</b></div>
+  </header>
+  <div id="demo" class="demo" hidden>데모 모드예요. 이 브라우저에만 저장돼요. <a href="admin.html" style="color:#b7791f">관리자 화면 열기</a></div>
 
-  <nav class="tabs" aria-label="메뉴">
-    <a href="#kuji" data-v="kuji">쿠지</a>
-    <a href="#study" data-v="study">공부 인증</a>
-    <a href="#event" data-v="event">이벤트<span class="dot" id="evDot" hidden></span></a>
-    <a href="#box" data-v="box">보관함<span class="dot" id="boxDot" hidden></span></a>
-  </nav>
-
-  <!-- 쿠지 -->
   <section class="view" id="v-kuji">
-    <div id="evBanner"></div>
-    <div class="card" id="pvBar" hidden style="margin-bottom:12px;border:2px dashed var(--or2);background:var(--soft)">
+    <div class="card pv" id="pvBar" hidden>
       <h3>미리보기 모드</h3>
       <p class="small mute" style="margin:0 0 8px">여기서 뜯는 쿠지는 저장되지 않고 쿠지권도 안 줄어요. 새로고침하면 처음으로 돌아가요.</p>
       <label for="pvPick">나올 상품</label>
       <select id="pvPick"></select>
       <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="pvLast" style="width:22px;min-height:0"> 라스트원상 연출도 같이 보기</label>
     </div>
-    <div class="cheer"><span class="mascot" id="cheerMascot"></span><div class="bubble" id="cheerTxt">오늘도 공부 화이팅!</div></div>
-    <div class="board">
-      <span class="badge" id="badge">남은 티켓</span>
-      <div class="pages" id="pages"></div>
-      <div class="kgrid" id="grid"><p class="empty">불러오는 중…</p></div>
-    </div>
+    <div id="evBanner"></div>
+
+    <section class="card stat" aria-label="현황판">
+      <div class="stat-top">
+        <div class="ring" id="ring"></div>
+        <div class="stat-info"><div id="statTxt"><h3>불러오는 중…</h3></div><span class="next-lo" id="nextLo" hidden></span></div>
+      </div>
+      <div class="grades" id="grades"></div>
+    </section>
+
+    <section class="mine">
+      <div class="mine-h"><h2>내가 뽑은 쿠지</h2><span id="mineCnt"></span></div>
+      <div class="strip" id="strip"></div>
+    </section>
+
+    <div class="cheer"><span class="m" data-m="happy"></span><div class="bubble" id="cheerTxt">오늘도 공부 화이팅!</div></div>
+    <section class="board2">
+      <div class="bh"><h2>쿠지판</h2><span class="cnt" id="bcnt"></span>
+        <div class="seg" id="seg" role="group" aria-label="판 크기"><button data-b="all">한눈에</button><button data-b="big">크게</button></div>
+      </div>
+      <div class="tg" id="grid"><p class="empty" style="grid-column:1/-1">불러오는 중…</p></div>
+      <div class="legend" id="legend"></div>
+    </section>
     <div class="poster" id="line"></div>
   </section>
 
-  <!-- 공부 인증 -->
   <section class="view" id="v-study">
     <div class="dday" id="dday"></div>
     <div class="card">
@@ -147,7 +155,6 @@
     <div id="reqs" class="card"></div>
   </section>
 
-  <!-- 이벤트 -->
   <section class="view" id="v-event">
     <div id="evList"></div>
     <h2>인증 룰렛</h2>
@@ -159,7 +166,6 @@
     <div class="mis" id="missions"></div>
   </section>
 
-  <!-- 보관함 -->
   <section class="view" id="v-box">
     <h2 style="margin-top:4px">당첨 상품</h2>
     <div class="card" id="prizes"></div>
@@ -172,14 +178,19 @@
   </section>
 </main>
 
-<!-- 쿠지 오픈 -->
+<nav class="bnav" aria-label="메뉴">
+  <a href="#kuji" data-v="kuji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10"/></svg>쿠지</a>
+  <a href="#study" data-v="study"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H4zM20 5h-6"/><path d="M20 5v12h-6"/></svg>공부 인증</a>
+  <a href="#event" data-v="event"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>이벤트<span class="dot" id="evDot" hidden></span></a>
+  <a href="#box" data-v="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>보관함<span class="dot" id="boxDot" hidden></span></a>
+</nav>
+
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="쿠폰 오픈">
-  <button class="x" id="ovX" aria-label="닫기">×</button>
-  <span class="res-mascot" id="resMascot" hidden></span>
+  <span class="res-m" id="resM" hidden></span>
   <div class="msg" id="msg"></div>
   <div class="cp" id="cp">
-    <svg class="base" viewBox="0 0 136 100" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="kraft"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .79  0 0 0 0 .75  0 0 0 0 .70  0 0 0 -1.4 1.05"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="#c9c0b4"/><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="#b8aea1" filter="url(#kraft)" opacity=".7"/></svg>
-    <div class="wait" id="wait" hidden>오픈 중…</div>
+    <svg class="base" viewBox="0 0 136 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="#d8d1c6"/></svg>
+    <div class="under" id="under"></div>
     <div class="flapw" id="cover">
       <div class="flap">
         <svg viewBox="0 0 136 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="none" stroke="#fff" stroke-width="1.4" transform="translate(.5,.6)"/><polygon points="16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28" fill="none" stroke="#dedad2" stroke-width="1" stroke-dasharray="26 1.6"/></svg>
@@ -193,12 +204,11 @@
       </div>
     </div>
     <div class="curl" id="curl"></div>
-    <div id="slipBox"></div>
   </div>
+  <button class="autobtn" id="auto" hidden>한 번에 뜯기</button>
   <button class="okb" id="ok">확인</button>
 </div>
 
-<!-- 룰렛 -->
 <div class="modal" id="wheelM" role="dialog" aria-modal="true" aria-label="인증 룰렛">
   <div class="box" style="text-align:center">
     <h3 id="wheelT">인증 룰렛</h3>
@@ -208,8 +218,6 @@
     <button id="wheelX" style="width:100%;margin-top:8px">닫기</button>
   </div>
 </div>
-
-<!-- 편지 -->
 <div class="modal" id="letterM" role="dialog" aria-modal="true" aria-label="편지">
   <div class="box">
     <div class="letter" id="letterBody"></div>
@@ -224,109 +232,206 @@
 {
 const K = window.Kuji, { api, calc, esc, fmtMin, today, addDays } = K;
 const $ = id => document.getElementById(id);
-const PER_PAGE = 50;
-const BAND = ['#f5b400', '#ff4f8b', '#8f78ff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff', '#2f6bff'];
-const PTS = '16,10 124,10 129,24 129,76 124,90 16,90 9,72 12,50 9,28';
-const EM = `<svg viewBox="0 0 136 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${PTS}" fill="none" stroke="#fff" stroke-width="1.6" transform="translate(.6,.8)"/><polygon points="${PTS}" fill="none" stroke="#dcd8d0" stroke-width="1.2" stroke-dasharray="26 2"/><path d="M19 43l9 7-9 7z" fill="#22b0c7"/><text x="120" y="45" text-anchor="end" font-family="Black Han Sans,sans-serif" font-size="17" fill="#22b0c7" stroke="#0f2a38" stroke-width=".6" transform="skewX(-10) translate(9 0)">밍뚜쿠지</text><g fill="#c9c6bf"><rect x="64" y="54" width="56" height="3" rx="1"/><rect x="58" y="62" width="62" height="3" rx="1"/><rect x="74" y="70" width="46" height="3" rx="1"/></g></svg>`;
-let D = null, S = {}, page = 0, busy = false, justOpened = -1;
+let D = null, S = {}, busy = false, justOpened = -1, big = false;
 const store = { get(k, d) { try { const v = localStorage.getItem('mk-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('mk-' + k, JSON.stringify(v)); } catch (e) { } } };
-
 const PREVIEW = new URLSearchParams(location.search).has('preview'), pvOpened = new Map();
 if (K.DEMO) $('demo').hidden = false;
 if (PREVIEW) $('pvBar').hidden = false;
-/* ---------- 마스코트 (오리지널: 합격 머리띠 귤이) ---------- */
-function mascot(mood) {
-  const eyes = mood === 'happy' ? '<path d="M35 60q5-6 10 0M55 60q5-6 10 0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    : '<ellipse cx="40" cy="60" rx="3.2" ry="4.2" fill="#3b2a20"/><ellipse cx="60" cy="60" rx="3.2" ry="4.2" fill="#3b2a20"/><circle cx="41" cy="58.5" r="1.1" fill="#fff"/><circle cx="61" cy="58.5" r="1.1" fill="#fff"/>';
-  const mouth = mood === 'happy' ? '<path d="M43 69q7 9 14 0z" fill="#c2412d"/>' : mood === 'sad' ? '<path d="M44 73q6-5 12 0" stroke="#3b2a20" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M66 63q3 6 0 9q-3-3 0-9z" fill="#7cc4ff"/>' : '<path d="M45 69q5 4 10 0" stroke="#3b2a20" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" width="100%" height="100%"><ellipse cx="50" cy="94" rx="26" ry="4" fill="rgba(120,70,30,.12)"/><path d="M50 26q2-6 0-11" stroke="#7a5230" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M51 19q14-11 23 1q-12 9-23-1z" fill="#6cc070"/><circle cx="50" cy="60" r="33" fill="#ffa94d"/><ellipse cx="37" cy="45" rx="10" ry="6" fill="#ffd19a" opacity=".8"/><circle cx="64" cy="78" r="1.3" fill="#f58f2e"/><circle cx="30" cy="74" r="1.3" fill="#f58f2e"/><circle cx="72" cy="66" r="1.1" fill="#f58f2e"/><path d="M18 47q32-13 64 0l-1 8q-31-11-62 0z" fill="#fff" stroke="#eadfd3" stroke-width="1"/><circle cx="50" cy="45" r="4.6" fill="#ef4444"/><path d="M81 49l13-5-3 9zM81 51l12 7-7 3z" fill="#fff" stroke="#eadfd3" stroke-width="1"/><ellipse cx="31" cy="68" rx="5" ry="3" fill="#ff6f4f" opacity=".35"/><ellipse cx="69" cy="68" rx="5" ry="3" fill="#ff6f4f" opacity=".35"/>${eyes}${mouth}</svg>`;
-}
-$('hdrMascot').innerHTML = mascot('normal'); $('cheerMascot').innerHTML = mascot('happy');
+big = store.get('bigBoard', false);
+function toast(t, ms = 2600) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), ms); }
 
-/* ---------- 효과음 (브라우저에서 직접 합성) ---------- */
+/* ---------- 마스코트 '귤이' (오리지널) ---------- */
+function mascot(mood) {
+  const id = 'm' + Math.random().toString(36).slice(2, 7);
+  const eyes = mood === 'happy'
+    ? '<path d="M40 66q6-8 12 0M68 66q6-8 12 0" stroke="#3a2418" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
+    : `<ellipse cx="46" cy="66" rx="6" ry="7.6" fill="#3a2418"/><ellipse cx="74" cy="66" rx="6" ry="7.6" fill="#3a2418"/><circle cx="48.2" cy="62.6" r="2.6" fill="#fff"/><circle cx="76.2" cy="62.6" r="2.6" fill="#fff"/><circle cx="44" cy="69.5" r="1.2" fill="#fff" opacity=".9"/><circle cx="72" cy="69.5" r="1.2" fill="#fff" opacity=".9"/>`;
+  const mouth = mood === 'happy' ? '<path d="M53 76q7 10 14 0z" fill="#d9483b"/><path d="M56 80q4 3 8 0" fill="#ff8f8f"/>'
+    : mood === 'sad' ? '<path d="M54 81q6-5 12 0" stroke="#3a2418" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M83 70q4 7 0 11q-4-4 0-11z" fill="#8fd3ff"/>'
+    : '<path d="M55 77q2.5 3 5 0q2.5 3 5 0" stroke="#3a2418" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  const arms = mood === 'happy' ? '<path d="M24 66q-10-10-6-20" stroke="#ff9b3d" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M96 66q10-10 6-20" stroke="#ff9b3d" stroke-width="9" fill="none" stroke-linecap="round"/>'
+    : '<path d="M22 82q-7 4-6 10" stroke="#ff9b3d" stroke-width="9" fill="none" stroke-linecap="round"/><g transform="rotate(-35 100 80)"><rect x="96" y="58" width="8" height="30" rx="2" fill="#ffd54a"/><rect x="96" y="58" width="8" height="5" rx="2" fill="#ff8fab"/><path d="M96 88h8l-4 8z" fill="#f2c29b"/><path d="M99 93h2l-1 3z" fill="#3a2418"/></g><path d="M98 82q6 2 6 8" stroke="#ff9b3d" stroke-width="9" fill="none" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true"><defs><radialGradient id="${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#ffa53d"/><stop offset="1" stop-color="#ff8a24"/></radialGradient></defs><ellipse cx="60" cy="112" rx="30" ry="4.5" fill="rgba(140,80,30,.15)"/><ellipse cx="46" cy="106" rx="9" ry="5" fill="#f08a2c"/><ellipse cx="74" cy="106" rx="9" ry="5" fill="#f08a2c"/>${mood === 'happy' ? arms : ''}<path d="M60 24C94 24 108 48 106 72C104 98 86 108 60 108C34 108 16 98 14 72C12 48 26 24 60 24Z" fill="url(#${id})"/><g fill="#ffb867" opacity=".7"><circle cx="30" cy="84" r="1.4"/><circle cx="90" cy="90" r="1.4"/><circle cx="84" cy="42" r="1.2"/><circle cx="36" cy="40" r="1"/></g><ellipse cx="40" cy="42" rx="12" ry="6.5" transform="rotate(-28 40 42)" fill="#fff" opacity=".55"/><circle cx="30" cy="54" r="2.6" fill="#fff" opacity=".5"/><path d="M60 26q1-7-2-11" stroke="#8a5a32" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M59 19q16-14 28 0q-14 11-28 0z" fill="#77cf6e"/><path d="M60 19q12-3 24 0" stroke="#4fae4a" stroke-width="1.5" fill="none"/><path d="M58 21q-12-10-20-2q10 8 20 2z" fill="#93dc85"/><ellipse cx="35" cy="80" rx="7.5" ry="4.5" fill="#ff6b6b" opacity=".35"/><ellipse cx="85" cy="80" rx="7.5" ry="4.5" fill="#ff6b6b" opacity=".35"/>${eyes}${mouth}${mood === 'happy' ? '' : arms}</svg>`;
+}
+document.querySelectorAll('[data-m]').forEach(el => el.innerHTML = mascot(el.dataset.m));
+
+/* ---------- 효과음 (직접 합성) ---------- */
 const Sfx = {
   ctx: null, on: store.get('sound', true), last: 0,
   init() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
-  out(g) { const n = this.ctx.createGain(); n.gain.value = g; n.connect(this.ctx.destination); return n; },
-  tone(f, t, d, type = 'triangle', g = .14, f2) { if (!this.on || !this.ctx) return; const c = this.ctx, o = c.createOscillator(), v = this.out(0), s = c.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d); v.gain.setValueAtTime(0, s); v.gain.linearRampToValueAtTime(g, s + .01); v.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(v); o.start(s); o.stop(s + d + .02); },
-  noise(d, f, q, g, t = 0) { if (!this.on || !this.ctx) return; const c = this.ctx, len = Math.ceil(c.sampleRate * d), buf = c.createBuffer(1, len, c.sampleRate), ch = buf.getChannelData(0); for (let k = 0; k < len; k++) ch[k] = (Math.random() * 2 - 1) * (1 - k / len); const src = c.createBufferSource(), bp = c.createBiquadFilter(), v = this.out(g), s = c.currentTime + t; src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; src.connect(bp); bp.connect(v); src.start(s); },
+  out(g, lp) { const c = this.ctx, v = c.createGain(); v.gain.value = g; if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; v.connect(f); f.connect(c.destination); } else v.connect(c.destination); return v; },
+  tone(f, t, d, type = 'triangle', g = .14, f2, lp) { if (!this.on || !this.ctx) return; const c = this.ctx, o = c.createOscillator(), v = this.out(0, lp), s = c.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d); v.gain.setValueAtTime(0, s); v.gain.linearRampToValueAtTime(g, s + .012); v.gain.setValueAtTime(g, s + d * .3); v.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(v); o.start(s); o.stop(s + d + .05); },
+  noise(d, f, q, g, t = 0, type = 'bandpass') { if (!this.on || !this.ctx) return; const c = this.ctx, len = Math.ceil(c.sampleRate * d), buf = c.createBuffer(1, len, c.sampleRate), ch = buf.getChannelData(0); for (let k = 0; k < len; k++) ch[k] = (Math.random() * 2 - 1) * (1 - k / len); const src = c.createBufferSource(), bp = c.createBiquadFilter(), v = this.out(g), s = c.currentTime + t; src.buffer = buf; bp.type = type; bp.frequency.value = f; bp.Q.value = q; src.connect(bp); bp.connect(v); src.start(s); },
+  chord(fs, t, d, type, g, lp) { fs.forEach(f => this.tone(f, t, d, type, g, null, lp)); },
+  sparkle(t, n = 8) { for (let k = 0; k < n; k++) this.tone(1800 + Math.random() * 2200, t + k * .06, .14, 'sine', .045); },
   pick() { this.tone(880, 0, .07); this.tone(1320, .06, .1); },
-  tear() { const n = performance.now(); if (n - this.last < 45) return; this.last = n; this.noise(.07, 2200 + Math.random() * 1800, 1.1, .5); },
-  rip() { this.noise(.32, 1700, .7, .7); this.noise(.18, 3500, 1, .4, .05); },
-  win() { [523, 659, 784, 1047].forEach((f, k) => this.tone(f, .05 + k * .09, k === 3 ? .5 : .16)); },
-  big() { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, k) => this.tone(f, k * .1, k > 5 ? .6 : .14, 'square', .07)); [262, 392, 523].forEach((f, k) => this.tone(f, .5 + k * .02, .8, 'triangle', .1)); for (let k = 0; k < 6; k++) this.tone(2000 + Math.random() * 1500, .9 + k * .07, .12, 'sine', .05); },
-  lose() { this.tone(392, 0, .28, 'sine', .14, 370); this.tone(349, .3, .28, 'sine', .14, 330); this.tone(311, .6, .6, 'sine', .14, 220); },
+  tear() { const n = performance.now(); if (n - this.last < 40) return; this.last = n; this.noise(.07, 2000 + Math.random() * 2200, 1.1, .5); },
+  rip() { this.noise(.3, 1700, .7, .6); this.noise(.16, 3600, 1, .35, .05); },
+  lose() { this.tone(392, 0, .3, 'sine', .15, 370); this.tone(349, .32, .3, 'sine', .15, 330); this.tone(311, .64, .7, 'sine', .15, 210); },
+  ok() { this.tone(784, 0, .16); this.tone(1047, .1, .35); },
+  good() { [523, 659, 784, 1047].forEach((f, k) => this.tone(f, k * .085, k === 3 ? .55 : .16)); this.sparkle(.38, 4); },
+  great() { [392, 523, 659, 784, 1047, 1319].forEach((f, k) => this.tone(f, k * .075, .2, 'square', .06, null, 3200)); this.chord([523, 659, 784, 1047], .48, 1.1, 'sawtooth', .045, 2600); this.tone(131, .48, .9, 'triangle', .16); this.sparkle(.55, 8); },
+  epic() {
+    for (let k = 0; k < 14; k++) this.noise(.05, 900, .8, .25 + k * .025, k * .045, 'lowpass');
+    const t = .68, mel = [[523, 0], [523, .12], [523, .24], [659, .36], [784, .6], [659, .78], [784, .9], [1047, 1.1]];
+    mel.forEach(([f, d], k) => this.tone(f, t + d, k === mel.length - 1 ? 1.4 : .18, 'sawtooth', .07, null, 2800));
+    this.chord([262, 330, 392, 523], t + 1.1, 1.6, 'sawtooth', .04, 2000); this.tone(65, t + 1.1, 1.4, 'triangle', .22);
+    this.noise(1.2, 7000, .5, .18, t + 1.1, 'highpass'); this.sparkle(t + 1.2, 14);
+  },
+  bell() { [1568, 1976, 2349, 3136].forEach((f, k) => this.tone(f, 1.9 + k * .11, .6, 'sine', .07)); },
   tick() { this.tone(1500, 0, .03, 'square', .05); },
   coin() { this.tone(988, 0, .08, 'square', .07); this.tone(1319, .08, .3, 'square', .07); }
 };
-const SPK = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
+const SPK = on => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
 const drawSnd = () => { $('snd').innerHTML = SPK(Sfx.on); $('snd').setAttribute('aria-pressed', Sfx.on); };
 drawSnd();
 $('snd').addEventListener('click', () => { Sfx.on = !Sfx.on; store.set('sound', Sfx.on); Sfx.init(); drawSnd(); if (Sfx.on) Sfx.pick(); });
 document.addEventListener('pointerdown', () => Sfx.init(), { once: true });
 
-$('sdate').value = today(); $('sdate').max = today();
-
-function toast(t, ms = 2600) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), ms); }
+/* ---------- 등급 ---------- */
+const GC = ['--c-sss', '--c-s', '--c-a', '--c-b', '--c-c', '--c-d', '--c-e', '--c-f'];
 const prizeIdx = id => D.prizes.findIndex(p => p.id === id);
+const prizeOf = id => D.prizes.find(p => p.id === id);
+const realGrades = () => [...new Set(D.prizes.filter(p => !K.isBlankGrade(p.grade)).map(p => p.grade))];
+const gColor = g => K.isBlankGrade(g) ? 'var(--blank)' : `var(${GC[Math.min(realGrades().indexOf(g), GC.length - 1)] || '--c-f'})`;
+const tierOf = p => { if (!p || K.isBlankGrade(p.grade)) return 'lose'; const r = realGrades().indexOf(p.grade); return r <= 1 ? 'epic' : r <= 3 ? 'great' : r <= 5 ? 'good' : 'ok'; };
 const INS = '상품 교환 시, 이 쿠지를 캡처해서 보내주세요.', NOTE = '※모든 상품은 교환 및 환불이 불가합니다.';
-const slipHTML = (pid, cls, extra) => { const p = D.prizes[prizeIdx(pid)], bl = p && K.isBlankGrade(p.grade); return `<div class="slip ${cls || 'mini'}${bl ? ' blank' : ''}"><div class="s-top">${esc(S.title || '밍뚜쿠지')}</div><div class="s-ins">${INS}</div><div class="s-mid"><span class="s-g">${p ? (bl ? '꽝' : K.gradeLabel(p.grade) + '<small>상</small>') : '?'}</span>${cls === 'big' ? `<span class="s-n">${esc(p ? p.name : '')}${extra || ''}</span>` : ''}</div><div class="s-bot">${cls === 'big' ? NOTE : ''}</div></div>`; };
+const slipHTML = (pid, cls) => { const p = prizeOf(pid), bl = p && K.isBlankGrade(p.grade); return `<div class="slip ${cls || 'mini'}${bl ? ' blank' : ''}"><div class="s-top">${esc(S.title || '밍뚜쿠지')}</div><div class="s-ins">${INS}</div><div class="s-mid"><span class="s-g">${p ? (bl ? '꽝' : K.gradeLabel(p.grade) + '<small>상</small>') : '?'}</span>${cls === 'big' ? `<span class="s-n">${esc(p ? p.name : '')}</span>` : ''}</div><div class="s-bot">${cls === 'big' ? NOTE : ''}</div></div>`; };
 const plateHTML = pid => slipHTML(pid, 'mini');
+const allDraws = () => { const m = new Map(D.draws.map(d => [d.slot, d])); pvOpened.forEach((d, s) => m.set(s, d)); return m; };
 
 /* ---------- 탭 ---------- */
 function route() {
-  const v = (location.hash || '#kuji').slice(1);
-  const ok = ['kuji', 'study', 'event', 'box'].includes(v) ? v : 'kuji';
+  const v = (location.hash || '#kuji').slice(1), ok = ['kuji', 'study', 'event', 'box'].includes(v) ? v : 'kuji';
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + ok));
-  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === ok));
-  if (ok === 'box') { store.set('seenBox', D ? D.draws.length + D.grants.filter(g => g.kind === 'bonus').length : 0); $('boxDot').hidden = true; }
-  if (ok === 'event') { store.set('seenEv', D ? (D.events || []).length : 0); $('evDot').hidden = true; }
+  document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', a.dataset.v === ok));
+  if (ok === 'box' && D) { store.set('seenBox', D.draws.length + D.grants.filter(g => g.kind === 'bonus').length); $('boxDot').hidden = true; }
+  if (ok === 'event' && D) { store.set('seenEv', (D.events || []).length); $('evDot').hidden = true; }
 }
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 
 /* ---------- 불러오기 ---------- */
 async function load(first) {
   if (busy) return;
-  try {
-    D = await api.load(false); S = K.settingsOf(D);
-    render(); if (first && !PREVIEW) notify();
-  } catch (e) { if (first) $('grid').innerHTML = `<p class="empty">불러오지 못했어요: ${esc(K.errText(e))}</p>`; }
+  try { D = await api.load(false); S = K.settingsOf(D); render(); if (first && !PREVIEW) notify(); }
+  catch (e) { if (first) $('grid').innerHTML = `<p class="empty">불러오지 못했어요: ${esc(K.errText(e))}</p>`; }
 }
-
 function render() {
-  $('ttl').textContent = S.title || '밍뚜쿠지'; document.title = S.title || '밍뚜쿠지';
-  $('cpName').textContent = S.title || '밍뚜쿠지';
+  document.title = S.title || '밍뚜쿠지'; $('ttl').textContent = S.title || '밍뚜쿠지'; $('cpName').textContent = S.title || '밍뚜쿠지';
   $('welcome').textContent = S.welcome || '';
   $('bal').textContent = PREVIEW ? '∞' : calc.balance(D);
   if (PREVIEW && !$('pvPick').options.length) $('pvPick').innerHTML = '<option value="rand">랜덤 (실제 확률대로)</option>' + D.prizes.map(p => `<option value="${p.id}">${esc(K.gradeText(p.grade))} · ${esc(p.name)}</option>`).join('');
   renderKuji(); renderStudy(); renderEvent(); renderBox();
-  const nb = D.draws.length + D.grants.filter(g => g.kind === 'bonus').length;
-  $('boxDot').hidden = nb <= store.get('seenBox', 0);
+  $('boxDot').hidden = D.draws.length + D.grants.filter(g => g.kind === 'bonus').length <= store.get('seenBox', 0);
   $('evDot').hidden = (D.events || []).length <= store.get('seenEv', 0) && !pendingSpins().length;
   route();
 }
 
-/* ---------- 쿠지판 ---------- */
+/* ---------- 쿠지 탭: 현황판 · 내 쿠지 · 1000장 판 ---------- */
 function renderKuji() {
-  const bal = calc.balance(D), msgs = bal ? [`쿠지권 ${bal}장 있어! 한 장 뜯어볼까?`, '오늘은 좋은 게 나올 것 같아!', '뜯을 때 천천히 밀어봐'] : ['공부 인증하면 쿠지권을 줄게!', '1시간 공부하면 쿠지 1장!', '오늘도 공부 화이팅!'];
-  $('cheerTxt').textContent = msgs[new Date().getMinutes() % msgs.length];
-  const N = S.boardSize || 0, opened = new Map(D.draws.map(d => [d.slot, d])); pvOpened.forEach((d, s) => opened.set(s, d));
+  const N = S.boardSize || 0, opened = allDraws(), left = N - opened.size, rem = calc.remaining(D);
+  pvOpened.forEach(d => { if (rem[d.prize_id] > 0) rem[d.prize_id]--; });
   const ev = calc.activeEvent(D, today());
-  $('evBanner').innerHTML = ev ? `<div class="banner"><span class="g">x${esc(ev.mult)}</span><span>${esc(ev.title)} 진행 중 · ${esc(ev.ends.slice(5).replace('-', '/'))}까지<br><span class="small">${esc(ev.message || '이 기간에 인증한 공부 시간은 쿠지권이 더 나와요')}</span></span></div>` : '';
-  if (!N) { $('badge').textContent = '판 준비 중'; $('pages').innerHTML = ''; $('grid').innerHTML = '<p class="empty">아직 쿠지판이 준비되지 않았어요. 조금만 기다려줘!</p>'; renderLine(); return; }
-  $('badge').textContent = `남은 티켓 ${N - D.draws.length} / ${N}`;
-  const P = Math.ceil(N / PER_PAGE); page = Math.min(page, P - 1);
-  let ph = '';
-  for (let p = 0; p < P; p++) { let left = 0; for (let s = p * PER_PAGE + 1; s <= Math.min(N, (p + 1) * PER_PAGE); s++) if (!opened.has(s)) left++; ph += `<button data-p="${p}" class="${p === page ? 'on' : ''}${left ? '' : ' zero'}">${p + 1}판<small>${left}장</small></button>`; }
-  $('pages').innerHTML = ph;
-  let gh = '';
-  for (let s = page * PER_PAGE + 1; s <= Math.min(N, (page + 1) * PER_PAGE); s++) {
-    const d = opened.get(s);
-    gh += d ? `<div class="tk o${s === justOpened ? ' mine' : ''}" title="${s}번">${plateHTML(d.prize_id)}</div>` : `<button class="tk c" data-s="${s}" aria-label="${s}번 쿠지">${EM}</button>`;
+  $('evBanner').innerHTML = ev ? `<div class="banner"><span class="g">x${esc(ev.mult)}</span><span>${esc(ev.title)} · ${esc(ev.ends.slice(5).replace('-', '/'))}까지<br><span class="small mute">${esc(ev.message || '이 기간 공부 시간은 쿠지권이 더 나와요')}</span></span></div>` : '';
+  // 현황판
+  const pct = N ? opened.size / N : 0, C = 2 * Math.PI * 40;
+  $('ring').innerHTML = `<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="#f6e8dc" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="#ff8a3d" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * pct} ${C}"/></svg><div><b>${left}</b><small>남은 쿠지</small></div>`;
+  const realLeft = D.prizes.filter(p => !K.isBlankGrade(p.grade)).reduce((a, p) => a + rem[p.id], 0);
+  $('statTxt').innerHTML = N ? `<h3>${N}장 중 ${opened.size}장 오픈</h3><p>상품 ${realLeft}장 · 꽝 ${left - realLeft}장 남음</p>` : '<h3>판 준비 중</h3><p>조금만 기다려줘!</p>';
+  const nl = (S.lastOnes || []).find(x => x.at > opened.size);
+  $('nextLo').hidden = !nl || !N; if (nl) $('nextLo').textContent = `라스트원까지 ${nl.at - opened.size}장 · ${nl.name}`;
+  const gs = [...new Set(D.prizes.map(p => p.grade))];
+  $('grades').innerHTML = gs.map(g => { const ps = D.prizes.filter(p => p.grade === g), tot = ps.reduce((a, p) => a + p.total, 0), r = ps.reduce((a, p) => a + rem[p.id], 0); return `<div class="gc${r ? '' : ' zero'}" style="--c:${gColor(g)}"><div class="gl"><i></i>${esc(K.gradeText(g))}</div><div class="gn">${r}<small> / ${tot}</small></div><div class="mb"><i style="width:${tot ? r / tot * 100 : 0}%"></i></div></div>`; }).join('');
+  // 내가 뽑은 쿠지
+  const mine = [...opened.values()].sort((a, b) => b.draw_no - a.draw_no), wins = mine.filter(d => { const p = prizeOf(d.prize_id); return (p && !K.isBlankGrade(p.grade)) || K.lastOneAt(S, d.draw_no); }), blanks = mine.length - wins.length;
+  $('mineCnt').textContent = mine.length ? `당첨 ${wins.length}개 · 꽝 ${blanks}번` : '';
+  $('strip').innerHTML = wins.length ? wins.slice(0, 30).map(d => { const p = prizeOf(d.prize_id) || { grade: '꽝', name: '' }, lo = K.lastOneAt(S, d.draw_no), bl = K.isBlankGrade(p.grade); return `<div class="wc${lo ? ' lo' : ''}" style="--c:${gColor(p.grade)}"><span class="gtag">${esc(K.gradeText(p.grade))}</span><div class="nm">${bl ? '' : esc(p.name)}${lo ? `${bl ? '' : ' + '}라스트원 · ${esc(lo.name)}` : ''}</div><span class="no">${d.draw_no}번째로 뽑음</span></div>`; }).join('') : `<p class="empty" style="padding:4px 2px">${mine.length ? '아직 상품이 안 나왔어요. 다음엔 꼭!' : '아직 뽑은 쿠지가 없어요. 아래 판에서 하나 골라봐!'}</p>`;
+  // 말풍선
+  const bal = calc.balance(D), msgs = PREVIEW ? ['미리보기 중이야. 마음껏 뜯어봐!'] : bal ? [`쿠지권 ${bal}장 있어! 한 장 뜯어볼까?`, '오늘은 좋은 게 나올 것 같아!', '천천히 밀면서 뜯어봐'] : ['공부 인증하면 쿠지권을 줄게!', '1시간 공부하면 쿠지 1장!', '오늘도 공부 화이팅!'];
+  $('cheerTxt').textContent = msgs[new Date().getMinutes() % msgs.length];
+  // 판
+  $('bcnt').textContent = N ? `${left} / ${N}` : '준비 중';
+  $('grid').classList.toggle('big', big);
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.b === 'big') === big));
+  if (!N) { $('grid').innerHTML = '<p class="empty" style="grid-column:1/-1">아직 쿠지판이 준비되지 않았어요</p>'; }
+  else {
+    let h = '';
+    for (let s = 1; s <= N; s++) {
+      const d = opened.get(s);
+      if (!d) { h += `<button class="tl" data-s="${s}" aria-label="${s}번 쿠지"></button>`; continue; }
+      const p = prizeOf(d.prize_id), bl = !p || K.isBlankGrade(p.grade);
+      h += `<div class="tl o${bl ? ' x' : ''}${s === justOpened ? ' mine' : ''}" style="--c:${bl ? '#eef0f3' : gColor(p.grade)}" title="${s}번">${bl ? '꽝' : K.gradeLabel(p.grade)}</div>`;
+    }
+    $('grid').innerHTML = h;
   }
-  $('grid').innerHTML = gh;
+  $('legend').innerHTML = gs.map(g => `<span><i style="--c:${gColor(g)}"></i>${esc(K.gradeText(g))}</span>`).join('');
   renderLine();
 }
+$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; big = b.dataset.b === 'big'; store.set('bigBoard', big); renderKuji(); });
+
+/* ---------- 오픈: 고르면 바로 결과를 받아서, 뜯는 동안 아래 글씨가 보임 ---------- */
+let cur = -1, prog = 0, drag = false, phase = '', x0 = 0, result = null;
+const cp = $('cp'), cover = $('cover'), curl = $('curl');
+function setProg(p) { const pc = 6 + p * 89; cover.style.clipPath = `inset(0 0 0 ${pc}%)`; curl.style.left = `calc(${pc}% - 3%)`; curl.style.opacity = p > .01 ? 1 : 0; }
+function fakeDraw(slot) {
+  const v = $('pvPick').value, rem = calc.remaining(D); pvOpened.forEach(d => rem[d.prize_id]--); let pid = +v;
+  if (v === 'rand') { const pool = D.prizes.map(p => [p.id, Math.max(0, rem[p.id])]), tot = pool.reduce((a, x) => a + x[1], 0); let r = Math.random() * tot; pid = (pool.find(x => (r -= x[1]) < 0) || pool[0])[0]; }
+  const lo = (S.lastOnes || [])[0], no = $('pvLast').checked && lo ? lo.at : D.draws.length + pvOpened.size + 1;
+  return { slot, prize_id: pid, draw_no: no, last_one: false, created_at: new Date().toISOString() };
+}
+$('grid').addEventListener('click', async e => {
+  const b = e.target.closest('.tl:not(.o)'); if (!b || phase) return;
+  if (!PREVIEW && calc.balance(D) <= 0) { toast('쿠지권이 없어요. 공부 인증하고 받아요!'); return; }
+  cur = +b.dataset.s; prog = 0; result = null; phase = 'loading'; busy = true; Sfx.init(); Sfx.pick();
+  cp.className = 'cp'; cover.style.clipPath = ''; curl.style.opacity = 0;
+  $('under').innerHTML = '<div class="ld">쿠지를 꺼내는 중…</div>'; $('resM').hidden = true; $('ok').classList.remove('show'); $('auto').hidden = true;
+  $('msg').innerHTML = '쿠폰을 오픈합니다.<small>화살표 부분을 오른쪽으로 밀어주세요.</small>';
+  cp.style.animation = 'none'; cp.offsetHeight; cp.style.animation = '';
+  $('ov').classList.add('on');
+  try { result = PREVIEW ? fakeDraw(cur) : await api.draw(cur); }
+  catch (err) { closeOv(); toast(K.errText(err)); load(); return; }
+  if (PREVIEW) pvOpened.set(cur, result);
+  $('under').innerHTML = slipHTML(result.prize_id, 'big');
+  phase = 'tear'; $('auto').hidden = false;
+});
+cp.addEventListener('pointerdown', e => { if (phase !== 'tear') return; drag = true; cp.classList.remove('back'); x0 = cp.getBoundingClientRect().left; try { cp.setPointerCapture(e.pointerId); } catch (_) { } });
+cp.addEventListener('pointermove', e => { if (!drag) return; const p = Math.min(1, Math.max(0, (e.clientX - x0) / cp.clientWidth)); if (p > prog + .008) { prog = p; setProg(p); Sfx.tear(); } if (prog >= .8) { drag = false; finish(); } });
+const end = () => { if (!drag) return; drag = false; if (phase === 'tear' && prog < .8) { /* 뜯던 자리에서 멈춤 (되돌아가지 않음) */ } };
+cp.addEventListener('pointerup', end); cp.addEventListener('pointercancel', end);
+$('auto').addEventListener('click', () => {
+  if (phase !== 'tear') return; $('auto').hidden = true;
+  const step = () => { if (phase !== 'tear') return; prog = Math.min(1, prog + .035); setProg(prog); Sfx.tear(); if (prog >= .8) finish(); else requestAnimationFrame(step); };
+  step();
+});
+function finish() {
+  phase = 'done'; $('auto').hidden = true; Sfx.rip();
+  cp.classList.add('opened'); setProg(1); cp.classList.add('revealed');
+  const r = result, p = prizeOf(r.prize_id) || { grade: '?', name: '' }, lo = K.lastOneAt(S, r.draw_no), t = tierOf(p), bl = t === 'lose';
+  setTimeout(() => {
+    $('resM').innerHTML = mascot(bl && !lo ? 'sad' : 'happy'); $('resM').className = 'res-m' + (bl && !lo ? '' : ' hop'); $('resM').hidden = false;
+    const label = { epic: '초대박!!', great: '대박!', good: '당첨!', ok: '당첨' }[t];
+    $('msg').innerHTML = (bl ? `<span class="win">아쉽지만 꽝!</span><small>다음 쿠지를 노려봐</small>` : `<span class="tier">${label}</span><br><span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>`) + (lo ? `<small style="color:#ffd48a">+ ${r.draw_no}번째 라스트원상 · ${esc(lo.name)}</small>` : '');
+    $('ok').classList.add('show');
+    if (t === 'epic' || lo) { Sfx.epic(); fx('epic'); } else if (t === 'great') { Sfx.great(); fx('great'); } else if (t === 'good') { Sfx.good(); burst(30); } else if (t === 'ok') Sfx.ok(); else Sfx.lose();
+    if (lo) Sfx.bell();
+    try { navigator.vibrate && navigator.vibrate(t === 'epic' ? [80, 50, 80, 50, 200] : bl ? 30 : 60); } catch (e) { }
+  }, 350);
+}
+function fx(kind) {
+  const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 1500);
+  if (kind === 'epic') { const r = document.createElement('div'); r.className = 'rays'; r.id = 'rays'; document.body.appendChild(r); burst(90); setTimeout(() => burst(70), 900); }
+  else burst(60);
+}
+function closeOv() { $('ov').classList.remove('on'); phase = ''; busy = false; $('rays')?.remove(); }
+$('ok').addEventListener('click', () => { justOpened = cur; closeOv(); (PREVIEW ? Promise.resolve(renderKuji()) : load()).then(() => { justOpened = -1; }); });
+function burst(n = 70) {
+  const b = document.createElement('div'); b.className = 'burst';
+  const Cs = ['#ffd400', '#ff6b9a', '#a78bfa', '#38bdf8', '#ff8a3d', '#34d399'];
+  b.innerHTML = Array.from({ length: n }, () => { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 320; return `<i style="background:${Cs[Math.floor(Math.random() * Cs.length)]};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d + 240}px;--r:${Math.random() * 720}deg"></i>`; }).join('');
+  document.body.appendChild(b); setTimeout(() => b.remove(), 1700);
+}
+
+$('sdate').value = today(); $('sdate').max = today();
 const GCOL = ['#b026ff', '#f5a400', '#e60023', '#ff7a00', '#1fa463', '#2b6fe0', '#8b5cf6', '#ff4f8b', '#14a5b8', '#6b7280'];
 const ICONS = {
   gift: '<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2 9h20v-3H2zM12 6v15M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>',
@@ -358,69 +463,14 @@ function renderLine() {
   const los = S.lastOnes || [];
   if (los.length) h += `<div class="pst-last"><h3>LAST ONE 라스트원상</h3><p>아래 순번의 쿠지를 연 사람은 원래 상품에 하나 더!</p><div class="lo-grid">${los.map(x => { const hit = D.draws.length >= x.at; return `<div class="lo${hit ? ' hit' : ''}"><b>${x.at}번째</b><div>${esc(x.name)}</div><span>${hit ? '주인공 탄생!' : `앞으로 ${x.at - D.draws.length}장`}</span></div>`; }).join('')}</div></div>`;
   grades.forEach((g, gi) => {
-    const c = GCOL[gi % GCOL.length], items = D.prizes.filter(p => p.grade === g), lbl = K.gradeLabel(g);
+    const c = gColor(g), items = D.prizes.filter(p => p.grade === g), lbl = K.gradeLabel(g);
     h += `<div class="pg${gi < 2 ? ' top' : ''}" style="--c:${c}"><div class="pg-badge"><div><b style="--fs:${lbl.length > 2 ? 19 : lbl.length > 1 ? 24 : 30}px">${lbl}</b><small>상</small></div></div><div class="pg-items">${items.map(p => `<div class="pi${rem[p.id] ? '' : ' out'}"><div class="ic">${iconSVG(p.name)}</div><div class="pn">${esc(p.name)}</div><div class="pc"><b>×${p.total}</b><span>남은 ${rem[p.id]}</span></div></div>`).join('')}</div></div>`;
   });
   if (bTot) h += `<div class="pg" style="--c:#8b93a1"><div class="pg-badge"><div><b style="--fs:22px">꽝</b></div></div><div class="pg-items"><div class="pi"><div class="pn">아쉽지만 꽝! 다음 쿠지를 노려봐</div><div class="pc"><b>×${bTot}</b><span>남은 ${bRem}</span></div></div></div></div>`;
   h += `<div class="pst-foot">당첨되면 보관함에 저장돼요. 상품 교환은 당첨 화면을 캡처해서 보내주세요.</div>`;
   $('line').innerHTML = h;
 }
-$('pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; page = +b.dataset.p; renderKuji(); });
 
-/* ---------- 오픈 연출 ---------- */
-let cur = -1, prog = 0, drag = false, phase = '', x0 = 0;
-const cp = $('cp'), cover = $('cover'), curl = $('curl');
-function setProg(p) { const pc = 6 + p * 89; cover.style.clipPath = `inset(0 0 0 ${pc}%)`; curl.style.left = `calc(${pc}% - 3%)`; curl.style.opacity = p > .01 ? 1 : 0; }
-$('grid').addEventListener('click', e => {
-  const b = e.target.closest('.tk.c'); if (!b) return;
-  if (!PREVIEW && calc.balance(D) <= 0) { toast('쿠지권이 없어요. 공부 인증하고 받아요!'); return; }
-  cur = +b.dataset.s; prog = 0; phase = 'tear'; busy = true; Sfx.init(); Sfx.pick(); $('resMascot').hidden = true;
-  cp.className = 'cp'; cover.style.clipPath = ''; curl.style.opacity = 0; prog = 0; $('slipBox').innerHTML = ''; $('wait').hidden = true;
-  $('msg').innerHTML = '쿠폰을 오픈합니다.<small>화살표 부분을 오른쪽으로 밀어주세요.</small>';
-  $('ok').classList.remove('show'); $('ovX').hidden = false;
-  cp.style.animation = 'none'; cp.offsetHeight; cp.style.animation = '';
-  $('ov').classList.add('on');
-});
-cp.addEventListener('pointerdown', e => { if (phase !== 'tear') return; drag = true; cp.classList.remove('back'); x0 = cp.getBoundingClientRect().left; try { cp.setPointerCapture(e.pointerId); } catch (_) { } });
-cp.addEventListener('pointermove', e => { if (!drag) return; const p = Math.min(1, Math.max(0, (e.clientX - x0) / cp.clientWidth)); if (p > prog + .01) { prog = p; setProg(p); Sfx.tear(); } if (prog >= .72) { drag = false; finish(); } });
-const end = () => { if (!drag) return; drag = false; if (phase === 'tear') { cp.classList.add('back'); prog = 0; setProg(0); } };
-cp.addEventListener('pointerup', end); cp.addEventListener('pointercancel', end);
-function fakeDraw(slot) {
-  const v = $('pvPick').value, rem = calc.remaining(D); let pid = +v;
-  if (v === 'rand') { const pool = D.prizes.map(p => [p.id, rem[p.id]]), tot = pool.reduce((a, x) => a + x[1], 0); let r = Math.random() * tot; pid = (pool.find(x => (r -= x[1]) < 0) || pool[0])[0]; }
-  const lo = (S.lastOnes || [])[0], no = $('pvLast').checked && lo ? lo.at : D.draws.length + pvOpened.size + 1;
-  const d = { slot, prize_id: pid, draw_no: no, last_one: false, created_at: new Date().toISOString() };
-  pvOpened.set(slot, d); return d;
-}
-async function finish() {
-  phase = 'opening'; $('ovX').hidden = true; Sfx.rip();
-  cp.classList.add('opened'); $('wait').hidden = false;
-  let r;
-  try { r = PREVIEW ? fakeDraw(cur) : await api.draw(cur); }
-  catch (e) { closeOv(); toast(K.errText(e)); load(); return; }
-  const i = K.gradeRank(D.prizes, r.prize_id), p = D.prizes[prizeIdx(r.prize_id)] || { grade: '?', name: '' }, lo = K.lastOneAt(S, r.draw_no);
-  $('slipBox').innerHTML = slipHTML(r.prize_id, 'big');
-  $('wait').hidden = true;
-  phase = 'done';
-  requestAnimationFrame(() => cp.classList.add('revealed'));
-  setTimeout(() => {
-    const bl = K.isBlankGrade(p.grade);
-    $('resMascot').innerHTML = mascot(bl && !lo ? 'sad' : 'happy'); $('resMascot').className = 'res-mascot' + (bl && !lo ? '' : ' bounce'); $('resMascot').hidden = false;
-    $('msg').innerHTML = (bl ? `<span class="win">아쉽지만 꽝!</span><small>다음 쿠지를 노려봐</small>` : `<span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>`) + (lo ? `<small style="color:#ffd48a">+ ${r.draw_no}번째 라스트원상 · ${esc(lo.name)}</small>` : '');
-    $('ok').classList.add('show');
-    if (lo || (!bl && i <= 1)) { burst(); Sfx.big(); } else if (bl) Sfx.lose(); else Sfx.win();
-    try { navigator.vibrate && navigator.vibrate(i <= 1 ? [60, 40, 140] : 40); } catch (e) { }
-  }, 450);
-}
-function closeOv() { $('ov').classList.remove('on'); phase = ''; busy = false; }
-$('ok').addEventListener('click', () => { justOpened = cur; closeOv(); load().then(() => { justOpened = -1; }); });
-$('ovX').addEventListener('click', () => { if (phase === 'tear') closeOv(); });
-function burst() {
-  const b = document.createElement('div'); b.className = 'burst';
-  const C = ['#ffd400', '#ff4f8b', '#8f78ff', '#3ec6ff', '#ff7b14', '#fff'];
-  b.innerHTML = Array.from({ length: 70 }, () => { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 300; return `<i style="background:${C[Math.floor(Math.random() * C.length)]};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d + 220}px;--r:${Math.random() * 720}deg"></i>`; }).join('');
-  document.body.appendChild(b); setTimeout(() => b.remove(), 1600);
-}
 
 /* ---------- 공부 인증 ---------- */
 let file = null;
