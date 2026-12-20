@@ -4,8 +4,8 @@
 -- 주의: 테스트로 만든 인증·쿠지권·뽑기 기록도 전부 지우고 새로 시작함
 -- =====================================================================
 begin;
-delete from draws; delete from slots; delete from spins;
-delete from grants; delete from requests; delete from events; delete from prizes;
+delete from draws where true; delete from slots where true; delete from spins where true;
+delete from grants where true; delete from requests where true; delete from events where true; delete from prizes where true;
 
 insert into prizes (grade, name, total, sort) values
 ('SSS', '갖고 싶은 거 하나 사주기 (20만원까지)', 2, 0),

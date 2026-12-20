@@ -198,8 +198,8 @@ begin
   if exists (select 1 from draws) and not p_force then
     raise exception 'HAS_DRAWS';
   end if;
-  delete from draws;
-  delete from slots;
+  delete from draws where true;
+  delete from slots where true;
   insert into slots (slot, prize_id)
   select row_number() over (order by random()), p.id
   from prizes p, generate_series(1, p.total);
