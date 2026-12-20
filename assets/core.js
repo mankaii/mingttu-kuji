@@ -11,7 +11,17 @@
     examDate: '',
     perHour: 1,
     boardSize: 0,
-    lastOne: '합격 기념 데이트 풀코스 + 선물',
+    lastOne: '',
+    lastOnes: [
+      { at: 100, name: '치킨 + 디저트 세트 쏘기' },
+      { at: 250, name: '원하는 선물 택배로 보내주기 (5만원까지)' },
+      { at: 350, name: '네가 하자는 거 하루 종일 다 하기 (협곡·운동·통화)' },
+      { at: 500, name: '반환점 기념 데이트 풀코스 + 꽃다발' },
+      { at: 600, name: '갖고 싶은 거 사주기 (10만원까지)' },
+      { at: 750, name: '하루 소원권 (하루 동안 뭐든 다 들어주기)' },
+      { at: 850, name: '커플 아이템 맞추기 (네가 고름)' },
+      { at: 1000, name: '합격 기념 데이트 풀코스 + 선물' }
+    ],
     milestones: [{ h: 10, t: 2 }, { h: 30, t: 3 }, { h: 50, t: 5 }, { h: 100, t: 10 }, { h: 200, t: 15 }, { h: 300, t: 20 }, { h: 500, t: 30 }, { h: 700, t: 40 }, { h: 1000, t: 50 }],
     streaks: [{ d: 3, t: 1 }, { d: 7, t: 3 }, { d: 14, t: 5 }, { d: 21, t: 7 }, { d: 30, t: 10 }, { d: 50, t: 15 }, { d: 100, t: 30 }],
     dailyGoal: { min: 480, t: 1 },
@@ -55,6 +65,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const gradeLabel = g => esc(String(g).replace(/상$/, ''));
   const gradeRank = (prizes, id) => { const gs = [...new Set(prizes.map(p => p.grade))], p = prizes.find(x => x.id === id); return p ? gs.indexOf(p.grade) : -1; };
+  const lastOneAt = (S, no) => (S.lastOnes || []).find(x => x.at === no) || null;
   const settingsOf = data => Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
 
   const calc = {
@@ -244,5 +255,5 @@
   let api;
   try { api = DEMO ? demoApi() : supaApi(); } catch (e) { api = demoApi(); }
 
-  window.Kuji = { api, DEMO, DEFAULT_SETTINGS, DEFAULT_PRIZES, settingsOf, gradeRank, calc, today, addDays, weekStart, parseDay, fmtMin, esc, gradeLabel, readStudyMinutes, errText };
+  window.Kuji = { api, DEMO, DEFAULT_SETTINGS, DEFAULT_PRIZES, settingsOf, gradeRank, lastOneAt, calc, today, addDays, weekStart, parseDay, fmtMin, esc, gradeLabel, readStudyMinutes, errText };
 })();

@@ -72,7 +72,7 @@
     </div>
     <h2>상품 라인업</h2>
     <div class="line" id="line"></div>
-    <p class="small mute">꽝 없음. 마지막 한 장을 연 사람은 라스트원상도 같이 받아요. 당첨되면 보관함에 저장돼요.</p>
+    <p class="small mute">꽝 없음. 100·250·350·500·600·750·850·1000번째 장을 연 사람은 라스트원상도 같이 받아요. 당첨되면 보관함에 저장돼요.</p>
   </section>
 
   <!-- 공부 인증 -->
@@ -242,7 +242,7 @@ function renderKuji() {
 function renderLine() {
   const rem = calc.remaining(D), N = S.boardSize || 0;
   $('line').innerHTML = D.prizes.map((p, i) => `<div class="pz${rem[p.id] ? '' : ' out'}"><div class="tag">${plateHTML(p.id)}</div><div><b>${esc(p.name)}</b><span>남은 ${rem[p.id]} / ${p.total}</span></div></div>`).join('')
-    + (S.lastOne ? `<div class="pz last${N && D.draws.length >= N ? ' out' : ''}"><div class="tag" style="background:var(--gold)"><div class="plate" style="--band:#ff4f8b"><div class="g" style="font-size:12px">LAST</div></div></div><div><b>라스트원상 · ${esc(S.lastOne)}</b><span>마지막 1장 연 사람</span></div></div>` : '');
+    + (S.lastOnes || []).map(x => { const hit = D.draws.length >= x.at, left = x.at - D.draws.length; return `<div class="pz last${hit ? ' out' : ''}"><div class="tag" style="background:var(--gold)"><div class="plate" style="--band:#ff4f8b"><div class="g" style="font-size:13px">${x.at}</div></div></div><div><b>라스트원 ${x.at}번째 · ${esc(x.name)}</b><span>${hit ? '달성!' : `${x.at}번째 장을 연 사람 · 앞으로 ${left}장`}</span></div></div>`; }).join('');
 }
 $('pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; page = +b.dataset.p; renderKuji(); });
 
@@ -275,9 +275,9 @@ async function finish() {
   $('wait').hidden = true; $('plate').hidden = false;
   phase = 'done';
   setTimeout(() => {
-    $('msg').innerHTML = `<span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>${r.last_one && S.lastOne ? `<small style="color:var(--gold)">+ 라스트원상 · ${esc(S.lastOne)}</small>` : ''}`;
+    $('msg').innerHTML = `<span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>${K.lastOneAt(S, r.draw_no) ? `<small style="color:var(--gold)">+ ${r.draw_no}번째 라스트원상 · ${esc(K.lastOneAt(S, r.draw_no).name)}</small>` : ''}`;
     $('ok').classList.add('show');
-    if (i <= 1 || r.last_one) burst();
+    if (i <= 1 || K.lastOneAt(S, r.draw_no)) burst();
     try { navigator.vibrate && navigator.vibrate(i <= 1 ? [60, 40, 140] : 40); } catch (e) { }
   }, 380);
 }
@@ -378,7 +378,7 @@ const BADGE_ICON = c => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2
 function maxStreak() { const ds = [...calc.approvedDates(D)].sort(); let best = 0, run = 0, prev = ''; ds.forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; }); return best; }
 function renderBox() {
   const ds = D.draws.slice().sort((a, b) => b.draw_no - a.draw_no);
-  $('prizes').innerHTML = ds.length ? ds.map(d => { const p = D.prizes.find(x => x.id === d.prize_id) || { name: '' }; return `<div class="prize"><div class="tag">${plateHTML(d.prize_id)}</div><div><b>${esc(p.name)}</b>${d.last_one && S.lastOne ? `<div class="small" style="color:var(--gold)">+ 라스트원상 · ${esc(S.lastOne)}</div>` : ''}<div class="small mute">${d.draw_no}번째 · ${esc(String(d.created_at).slice(5, 10).replace('-', '/'))}</div></div>${d.delivered ? '<span class="chip ok">받음</span>' : '<span class="chip wait">전달 대기</span>'}</div>`; }).join('') : '<p class="empty">아직 뽑은 쿠지가 없어요</p>';
+  $('prizes').innerHTML = ds.length ? ds.map(d => { const p = D.prizes.find(x => x.id === d.prize_id) || { name: '' }; return `<div class="prize"><div class="tag">${plateHTML(d.prize_id)}</div><div><b>${esc(p.name)}</b>${K.lastOneAt(S, d.draw_no) ? `<div class="small" style="color:var(--gold)">+ ${d.draw_no}번째 라스트원상 · ${esc(K.lastOneAt(S, d.draw_no).name)}</div>` : ''}<div class="small mute">${d.draw_no}번째 · ${esc(String(d.created_at).slice(5, 10).replace('-', '/'))}</div></div>${d.delivered ? '<span class="chip ok">받음</span>' : '<span class="chip wait">전달 대기</span>'}</div>`; }).join('') : '<p class="empty">아직 뽑은 쿠지가 없어요</p>';
   const ls = D.grants.filter(g => g.kind === 'bonus').sort((a, b) => b.id - a.id);
   $('letters').innerHTML = ls.length ? ls.map(g => `<div class="letter" style="margin-bottom:10px"><p>${esc(g.message || g.reason || '깜짝 선물!')}</p>${g.tickets ? `<span class="t">쿠지권 +${g.tickets}</span>` : ''} <span class="small" style="color:#9b8770">${esc(String(g.created_at).slice(5, 10).replace('-', '/'))}</span></div>`).join('') : '<p class="empty">아직 편지가 없어요</p>';
   const tot = calc.totalMinutes(D) / 60, n = D.draws.length, topG = [...new Set(D.prizes.map(p => p.grade))].slice(0, 2), top = new Set(D.prizes.filter(p => topG.includes(p.grade)).map(p => p.id)), ms = maxStreak();
@@ -387,7 +387,7 @@ function renderBox() {
     ['대박', `${topG.map(g => K.gradeLabel(g) + '상').join('·')} 당첨`, D.draws.some(d => top.has(d.prize_id)), '#f5b400'],
     ['첫 인증', '공부 인증 첫 승인', tot > 0, '#53d39a'], ['10시간', '누적 10시간', tot >= 10, '#53d39a'], ['100시간', '누적 100시간', tot >= 100, '#3ec6ff'], ['300시간', '누적 300시간', tot >= 300, '#8f78ff'], ['500시간', '누적 500시간', tot >= 500, '#f5b400'],
     ['3일 연속', '3일 연속 공부', ms >= 3, '#53d39a'], ['일주일', '7일 연속 공부', ms >= 7, '#3ec6ff'], ['한 달', '30일 연속 공부', ms >= 30, '#f5b400'],
-    ['목표 달성', '하루 목표 첫 달성', D.grants.some(g => g.kind === 'daily'), '#ff4f8b'], ['주간 미션', '주간 미션 첫 달성', D.grants.some(g => g.kind === 'weekly'), '#8f78ff'], ['럭키', '룰렛 당첨 5번', D.spins.filter(s => s.tickets > 0).length >= 5, '#ffd400']
+    ['목표 달성', '하루 목표 첫 달성', D.grants.some(g => g.kind === 'daily'), '#ff4f8b'], ['주간 미션', '주간 미션 첫 달성', D.grants.some(g => g.kind === 'weekly'), '#8f78ff'], ['럭키', '룰렛 당첨 5번', D.spins.filter(s => s.tickets > 0).length >= 5, '#ffd400'], ['라스트원', '라스트원상 당첨', D.draws.some(d => K.lastOneAt(S, d.draw_no)), '#ff4f8b']
   ];
   $('badges').innerHTML = B.map(([t, d, ok, c]) => `<div class="bd${ok ? '' : ' off'}">${BADGE_ICON(c)}<b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('');
   const L = D.grants.slice().sort((a, b) => b.id - a.id).slice(0, 40);

@@ -83,8 +83,8 @@
         <button id="addP" style="width:100%;border-style:dashed">+ 상품 추가</button>
         <button class="vio" id="presetP" style="width:100%;margin-top:8px">추천 상품 1000장 불러오기</button>
         <p class="small" id="psum" style="margin:10px 0 0"></p>
-        <label for="lastOne">라스트원상 (마지막 장 연 사람, 비우면 없음)</label>
-        <input id="lastOne">
+        <label for="lastOne">라스트원상 (몇 번째 장, 상품 · 한 줄에 하나)</label>
+        <textarea id="lastOne" rows="8" placeholder="100, 치킨 + 디저트 세트 쏘기"></textarea>
         <button class="pri" id="saveP" style="width:100%;margin-top:12px">상품 저장</button>
         <p class="small mute">이름은 저장하면 바로 바뀌어요. 장수를 바꾸면 '판 만들기'를 다시 해야 반영돼요.</p>
       </div>
@@ -288,7 +288,9 @@ function renderDone() {
 
 /* ---------- 판·상품 ---------- */
 let prows = [];
-function fillPrizes() { prows = D.prizes.map(p => ({ ...p })); $('lastOne').value = S.lastOne || ''; drawProws(); }
+const loText = list => (list || []).map(x => `${x.at}, ${x.name}`).join('\n');
+const loParse = t => t.split('\n').map(l => { const m = l.match(/^\s*(\d+)\s*[,:]\s*(.+)$/); return m ? { at: +m[1], name: m[2].trim() } : null; }).filter(Boolean).sort((p, q) => p.at - q.at);
+function fillPrizes() { prows = D.prizes.map(p => ({ ...p })); $('lastOne').value = loText(S.lastOnes); drawProws(); }
 function drawProws() {
   $('prows').innerHTML = prows.map((p, i) => `<div class="prow" data-i="${i}"><input data-k="grade" value="${esc(p.grade)}" aria-label="등급"><input data-k="name" value="${esc(p.name)}" aria-label="상품"><input data-k="total" type="number" min="0" value="${p.total}" aria-label="장수"><button data-del aria-label="삭제">×</button></div>`).join('');
   sumP();
@@ -298,13 +300,13 @@ $('prows').addEventListener('input', e => { const r = e.target.closest('.prow');
 $('prows').addEventListener('click', async e => { if (!e.target.matches('[data-del]')) return; const i = +e.target.closest('.prow').dataset.i; if (prows[i].id && D.draws.some(d => d.prize_id === prows[i].id) && !(await confirmBox('이미 뽑힌 적 있는 상품이에요. 지우면 기록에서 이름이 사라져요. 지울까요?'))) return; prows.splice(i, 1); drawProws(); });
 $('presetP').addEventListener('click', async () => {
   if (!(await confirmBox(`지금 상품 목록을 추천 상품 ${K.DEFAULT_PRIZES.length}종, ${K.DEFAULT_PRIZES.reduce((s, p) => s + p.total, 0)}장으로 바꿀까요?\n불러온 뒤 '상품 저장'을 눌러야 적용돼요.`))) return;
-  prows = K.DEFAULT_PRIZES.map(p => ({ ...p })); if (!$('lastOne').value.trim()) $('lastOne').value = K.DEFAULT_SETTINGS.lastOne; drawProws();
+  prows = K.DEFAULT_PRIZES.map(p => ({ ...p })); if (!$('lastOne').value.trim()) $('lastOne').value = loText(K.DEFAULT_SETTINGS.lastOnes); drawProws();
 });
 $('addP').addEventListener('click', () => { prows.push({ grade: String.fromCharCode(65 + Math.min(prows.length, 25)), name: '', total: 10 }); drawProws(); });
 $('saveP').addEventListener('click', async () => {
   const list = prows.filter(p => String(p.grade).trim() || String(p.name).trim()).map(p => ({ id: p.id, grade: String(p.grade).trim().replace(/상$/, '') || '?', name: String(p.name).trim(), total: +p.total || 0 }));
   if (!list.length) { toast('상품을 하나 이상 넣어줘'); return; }
-  try { await api.savePrizes(list); await api.saveSettings({ ...(D.settings || {}), lastOne: $('lastOne').value.trim() }); toast('상품 저장됨'); await load(); fillPrizes(); }
+  try { await api.savePrizes(list); await api.saveSettings({ ...(D.settings || {}), lastOnes: loParse($('lastOne').value) }); toast('상품 저장됨'); await load(); fillPrizes(); }
   catch (e) { toast('저장 실패: ' + K.errText(e)); }
 });
 function boardMismatch() {
@@ -370,7 +372,7 @@ $('sendB').addEventListener('click', async () => {
 /* ---------- 기록 ---------- */
 function renderLog() {
   const only = $('onlyWait').checked, ds = D.draws.slice().sort((a, b) => b.draw_no - a.draw_no).filter(d => !only || !d.delivered);
-  $('draws').innerHTML = ds.length ? ds.map(d => `<div><input type="checkbox" data-d="${d.id}" ${d.delivered ? 'checked' : ''} aria-label="전달 완료"><div><b>${esc(pName(d.prize_id))}</b>${d.last_one && S.lastOne ? `<div class="small" style="color:var(--gold)">+ 라스트원상 · ${esc(S.lastOne)}</div>` : ''}<div class="small mute">${d.draw_no}번째 · ${esc(String(d.created_at).slice(0, 16).replace('T', ' '))}</div></div></div>`).join('') : `<p class="empty">${only ? '전달할 상품이 없어요' : '아직 없어요'}</p>`;
+  $('draws').innerHTML = ds.length ? ds.map(d => `<div><input type="checkbox" data-d="${d.id}" ${d.delivered ? 'checked' : ''} aria-label="전달 완료"><div><b>${esc(pName(d.prize_id))}</b>${K.lastOneAt(S, d.draw_no) ? `<div class="small" style="color:var(--gold)">+ ${d.draw_no}번째 라스트원상 · ${esc(K.lastOneAt(S, d.draw_no).name)}</div>` : ''}<div class="small mute">${d.draw_no}번째 · ${esc(String(d.created_at).slice(0, 16).replace('T', ' '))}</div></div></div>`).join('') : `<p class="empty">${only ? '전달할 상품이 없어요' : '아직 없어요'}</p>`;
   const gs = D.grants.slice().sort((a, b) => b.id - a.id).slice(0, 80);
   $('grants').innerHTML = gs.length ? gs.map(g => `<div><div>${esc(g.reason || g.kind)}${g.message ? `<div class="small mute">${esc(g.message)}</div>` : ''}<div class="small mute">${esc(String(g.created_at).slice(0, 16).replace('T', ' '))}</div></div><b style="color:var(--or2)">+${g.tickets}</b><button data-g="${g.id}" style="min-height:34px;font-size:13px">취소</button></div>`).join('') : '<p class="empty">아직 없어요</p>';
 }
