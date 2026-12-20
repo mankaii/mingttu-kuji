@@ -167,7 +167,8 @@ function confirmBox(text, typed) {
     $('cfN').onclick = () => done(false);
   });
 }
-const pName = id => { const p = D.prizes.find(x => x.id === id); return p ? `${K.gradeLabel(p.grade)}상 · ${p.name}` : '(삭제된 상품)'; };
+const pName = id => { const p = D.prizes.find(x => x.id === id); return p ? `${K.gradeText(p.grade)} · ${p.name}` : '(삭제된 상품)'; };
+const isBlankDraw = d => { const p = D.prizes.find(x => x.id === d.prize_id); return p && K.isBlankGrade(p.grade) && !K.lastOneAt(S, d.draw_no); };
 
 /* ---------- 로그인 ---------- */
 async function boot() {
@@ -205,7 +206,7 @@ addEventListener('hashchange', route);
 function render() {
   const pend = D.requests.filter(r => r.status === 'pending');
   const N = S.boardSize || 0;
-  $('stats').innerHTML = [['대기 중 인증', pend.length + '건'], ['남은 쿠지권', calc.balance(D) + '장'], ['누적 공부', fmtMin(calc.totalMinutes(D))], ['오픈', `${D.draws.length} / ${N}`], ['전달 대기', D.draws.filter(d => !d.delivered).length + '개'], ['연속 공부', calc.currentStreak(D) + '일']].map(([a, b]) => `<div class="card"><span class="small mute">${a}</span><b>${esc(b)}</b></div>`).join('');
+  $('stats').innerHTML = [['대기 중 인증', pend.length + '건'], ['남은 쿠지권', calc.balance(D) + '장'], ['누적 공부', fmtMin(calc.totalMinutes(D))], ['오픈', `${D.draws.length} / ${N}`], ['전달 대기', D.draws.filter(d => !d.delivered && !isBlankDraw(d)).length + '개'], ['연속 공부', calc.currentStreak(D) + '일']].map(([a, b]) => `<div class="card"><span class="small mute">${a}</span><b>${esc(b)}</b></div>`).join('');
   $('pDot').hidden = !pend.length;
   renderPending(); renderDone(); renderBoard(); renderEvents(); renderLog();
 }
@@ -371,7 +372,7 @@ $('sendB').addEventListener('click', async () => {
 
 /* ---------- 기록 ---------- */
 function renderLog() {
-  const only = $('onlyWait').checked, ds = D.draws.slice().sort((a, b) => b.draw_no - a.draw_no).filter(d => !only || !d.delivered);
+  const only = $('onlyWait').checked, ds = D.draws.slice().sort((a, b) => b.draw_no - a.draw_no).filter(d => !isBlankDraw(d) && (!only || !d.delivered));
   $('draws').innerHTML = ds.length ? ds.map(d => `<div><input type="checkbox" data-d="${d.id}" ${d.delivered ? 'checked' : ''} aria-label="전달 완료"><div><b>${esc(pName(d.prize_id))}</b>${K.lastOneAt(S, d.draw_no) ? `<div class="small" style="color:var(--gold)">+ ${d.draw_no}번째 라스트원상 · ${esc(K.lastOneAt(S, d.draw_no).name)}</div>` : ''}<div class="small mute">${d.draw_no}번째 · ${esc(String(d.created_at).slice(0, 16).replace('T', ' '))}</div></div></div>`).join('') : `<p class="empty">${only ? '전달할 상품이 없어요' : '아직 없어요'}</p>`;
   const gs = D.grants.slice().sort((a, b) => b.id - a.id).slice(0, 80);
   $('grants').innerHTML = gs.length ? gs.map(g => `<div><div>${esc(g.reason || g.kind)}${g.message ? `<div class="small mute">${esc(g.message)}</div>` : ''}<div class="small mute">${esc(String(g.created_at).slice(0, 16).replace('T', ' '))}</div></div><b style="color:var(--or2)">+${g.tickets}</b><button data-g="${g.id}" style="min-height:34px;font-size:13px">취소</button></div>`).join('') : '<p class="empty">아직 없어요</p>';
