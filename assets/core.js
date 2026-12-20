@@ -13,15 +13,17 @@
     boardSize: 0,
     lastOne: '',
     lastOnes: [
-      { at: 100, name: '치킨 + 디저트 세트 쏘기' },
-      { at: 250, name: '원하는 선물 택배로 보내주기 (5만원까지)' },
-      { at: 350, name: '네가 하자는 거 하루 종일 다 하기 (협곡·운동·통화)' },
-      { at: 500, name: '반환점 기념 데이트 풀코스 + 꽃다발' },
-      { at: 600, name: '갖고 싶은 거 사주기 (10만원까지)' },
-      { at: 750, name: '하루 소원권 (하루 동안 뭐든 다 들어주기)' },
-      { at: 850, name: '커플 아이템 맞추기 (네가 고름)' },
-      { at: 1000, name: '합격 기념 데이트 풀코스 + 선물' }
+      { at: 100, name: '치킨 + 디저트' },
+      { at: 250, name: '원하는 선물 택배로 보내주기' },
+      { at: 350, name: '공부 응원 꾸러미 택배 (간식·문구·영양제)' },
+      { at: 500, name: '깜짝 이벤트 (밍뚜의 비밀)' },
+      { at: 600, name: '유지성이 가자는 곳 어디든 데이트 (놀이공원 등)' },
+      { at: 750, name: '하루 소원권 (뭐든지 들어주기)' },
+      { at: 850, name: '커플 아이템 맞추기' },
+      { at: 1000, name: '해외여행 가기' }
     ],
+    blankEvery: 10,
+    bonus: { first: 3, bestDay: 1, weekend: { min: 360, t: 1 }, bigDay: { min: 600, t: 2 }, monthly: { min: 9600, t: 10 }, ddays: [100, 50, 30, 7], ddayT: 3 },
     milestones: [{ h: 10, t: 2 }, { h: 30, t: 3 }, { h: 50, t: 5 }, { h: 100, t: 10 }, { h: 200, t: 15 }, { h: 300, t: 20 }, { h: 500, t: 30 }, { h: 700, t: 40 }, { h: 1000, t: 50 }],
     streaks: [{ d: 3, t: 1 }, { d: 7, t: 3 }, { d: 14, t: 5 }, { d: 21, t: 7 }, { d: 30, t: 10 }, { d: 50, t: 15 }, { d: 100, t: 30 }],
     dailyGoal: { min: 480, t: 1 },
@@ -29,30 +31,27 @@
     spin: [{ label: '꽝', tickets: 0, weight: 55 }, { label: '+1장', tickets: 1, weight: 35 }, { label: '+2장', tickets: 2, weight: 8 }, { label: '+5장', tickets: 5, weight: 2 }]
   };
   const DEFAULT_PRIZES = [
-    { grade: 'SSS', name: '갖고 싶은 거 하나 사주기 (20만원까지)', total: 2 },
-    { grade: 'S', name: '시험 끝나면 1박 2일 여행 (계획·결제 전부 내가)', total: 1 },
-    { grade: 'S', name: '데이트 하루 풀코스 (코스·결제 전부 내가)', total: 2 },
-    { grade: 'A', name: '원하는 선물 택배로 보내주기 (5만원까지)', total: 3 },
-    { grade: 'A', name: '네가 고른 맛집 데이트 (결제 내가)', total: 2 },
-    { grade: 'B', name: '먹고 싶은 거 배달 시켜주기 (메뉴 아무거나)', total: 8 },
-    { grade: 'B', name: '치킨 한 마리 쏘기', total: 4 },
-    { grade: 'C', name: '카페 음료 + 디저트 기프티콘', total: 12 },
-    { grade: 'C', name: '협곡 듀오 5판 (내 포지션 네가 정함)', total: 6 },
-    { grade: 'C', name: '다음 데이트 메뉴·장소 결정권', total: 7 },
-    { grade: 'D', name: '편의점 기프티콘 5천원', total: 15 },
-    { grade: 'D', name: '같이 운동 가기 (종목·시간 네가 정함)', total: 10 },
-    { grade: 'D', name: '협곡 1판 (내 챔프 네가 골라줌)', total: 15 },
-    { grade: 'E', name: '원하는 시간에 영상통화 30분', total: 18 },
-    { grade: 'E', name: '원하는 말 녹음해서 음성메시지', total: 12 },
-    { grade: 'E', name: '네가 정한 포즈로 내 셀카 보내기', total: 10 },
-    { grade: 'E', name: '대리 운동: 내가 대신 운동하고 인증 (스쿼트 100개 등)', total: 10 },
-    { grade: 'F', name: '칭찬 10개 카톡으로 보내기', total: 15 },
-    { grade: 'F', name: '5분 안에 되는 부탁 하나 들어주기', total: 12 },
-    { grade: 'F', name: '"공부 끝났어" 하면 바로 전화', total: 12 },
-    { grade: 'F', name: '노래 한 곡 불러서 녹음', total: 8 },
-    { grade: 'F', name: '벌칙권: 하루 동안 나 존댓말 쓰기', total: 8 },
-    { grade: 'F', name: '손편지 써서 사진 보내기', total: 8 },
-    { grade: '꽝', name: '아쉽지만 꽝! 다음 쿠지를 노려봐', total: 800 }
+    { grade: '1등', name: '놀이공원 가기 (에버랜드)', total: 1 },
+    { grade: '1등', name: '놀이공원 가기 (롯데월드)', total: 1 },
+    { grade: '1등', name: '놀이공원 가기 (경주월드)', total: 1 },
+    { grade: '2등', name: '콘서트 가기', total: 1 },
+    { grade: '2등', name: '원하는 거 5만원짜리 사주기', total: 1 },
+    { grade: '3등', name: '유지성이 원하는 밍뚜 피규어 팔아버리기', total: 5 },
+    { grade: '4등', name: '모바일 가챠 10회권', total: 5 },
+    { grade: '5등', name: '밍뚜의 누드사진 보내주기', total: 5 },
+    { grade: '5등', name: '협곡 듀오하기', total: 10 },
+    { grade: '6등', name: '손편지 써주기', total: 5 },
+    { grade: '7등', name: '무조건 사과권', total: 20 },
+    { grade: '8등', name: '유지성 먹고 싶을 때 배달 시켜주기', total: 30 },
+    { grade: '9등', name: '밍뚜 운동 가기', total: 45 },
+    { grade: '10등', name: '내 셀카 보내주기', total: 10 },
+    { grade: '10등', name: '칭찬 카톡으로 보내기', total: 10 },
+    { grade: '10등', name: '5분 안에 되는 부탁 하나 들어주기', total: 10 },
+    { grade: '10등', name: '전화권', total: 10 },
+    { grade: '10등', name: '노래 한 소절 불러주기', total: 10 },
+    { grade: '10등', name: '1시간 동안 존댓말 해주기', total: 10 },
+    { grade: '10등', name: '영상통화 하기', total: 10 },
+    { grade: '꽝', name: '아쉽지만 꽝! 꽝 10장 모으면 쿠지권 1장', total: 800 }
   ];
 
   /* ---------- 도우미 ---------- */
@@ -95,7 +94,19 @@
       (S.milestones || []).forEach(m => { const k = `milestone:${m.h}`; if (tb < m.h * 60 && m.h * 60 <= ta && !keys.has(k)) rows.push({ kind: 'milestone', tickets: m.t, study_date: day, request_id: req.id, reason: `누적 ${m.h}시간 달성`, key: k }); });
       const g = S.dailyGoal; if (g && g.min > 0) { const b = calc.dayMinutes(d, day), k = `daily:${day}`; if (b < g.min && g.min <= b + minutes && !keys.has(k)) rows.push({ kind: 'daily', tickets: g.t, study_date: day, request_id: req.id, reason: `하루 ${fmtMin(g.min)} 목표 달성`, key: k }); }
       const w = S.weeklyGoal; if (w && w.min > 0) { const b = calc.weekMinutes(d, day), k = `weekly:${weekStart(day)}`; if (b < w.min && w.min <= b + minutes && !keys.has(k)) rows.push({ kind: 'weekly', tickets: w.t, study_date: day, request_id: req.id, reason: `주간 ${fmtMin(w.min)} 미션 달성`, key: k }); }
+      const B = S.bonus || {}, add = (k, t, reason, kind) => { if (t > 0 && !keys.has(k)) { rows.push({ kind: kind || 'bonus_auto', tickets: t, study_date: day, request_id: req.id, reason, key: k }); keys.add(k); } };
       if (minutes > 0) {
+        const appr = d.requests.filter(r => r.status === 'approved');
+        if (!appr.length) add('first', B.first, '첫 공부 인증 축하');
+        const dayB = calc.dayMinutes(d, day), dayA = dayB + minutes, days = {};
+        appr.forEach(r => { if (r.study_date !== day) days[r.study_date] = (days[r.study_date] || 0) + (r.approved_minutes || 0); });
+        const best = Math.max(0, ...Object.values(days));
+        if (best > 0 && dayA > best && dayB <= best) add(`best:${day}`, B.bestDay, `하루 최고 기록 경신 (${fmtMin(dayA)})`);
+        const wd = parseDay(day).getDay();
+        if (B.weekend && (wd === 0 || wd === 6) && dayB < B.weekend.min && dayA >= B.weekend.min) add(`weekend:${day}`, B.weekend.t, `주말 ${fmtMin(B.weekend.min)} 공부`);
+        if (B.bigDay && dayB < B.bigDay.min && dayA >= B.bigDay.min) add(`big:${day}`, B.bigDay.t, `하루 ${fmtMin(B.bigDay.min)} 돌파`);
+        if (B.monthly) { const m = day.slice(0, 7), mb = appr.filter(r => r.study_date.slice(0, 7) === m).reduce((a, r) => a + (r.approved_minutes || 0), 0); if (mb < B.monthly.min && mb + minutes >= B.monthly.min) add(`monthly:${m}`, B.monthly.t, `${+m.slice(5)}월 ${fmtMin(B.monthly.min)} 달성`); }
+        if (S.examDate && B.ddays) { const dd = Math.round((parseDay(S.examDate) - parseDay(day)) / 864e5); if (B.ddays.includes(dd)) add(`dday:${dd}`, B.ddayT, `D-${dd} 공부 인증`); }
         const ds = calc.approvedDates(d); ds.add(day); const run = calc.runAt(ds, day);
         (S.streaks || []).forEach(s => { const k = `streak:${run.start}:${s.d}`; if (run.len >= s.d && !keys.has(k)) rows.push({ kind: 'streak', tickets: s.t, study_date: day, request_id: req.id, reason: `${s.d}일 연속 공부`, key: k }); });
       }
@@ -160,8 +171,12 @@
         if (balance() <= 0) throw new Error('NO_TICKET');
         const s = S.slots.find(x => x.slot === slot && !x.opened_at); if (!s) throw new Error('ALREADY_OPENED');
         s.opened_at = now(); const no = S.draws.length + 1, last = !S.slots.some(x => !x.opened_at);
-        S.draws.push({ id: id(), slot, prize_id: s.prize_id, draw_no: no, last_one: last, delivered: false, created_at: now() }); save();
-        return { slot, prize_id: s.prize_id, draw_no: no, last_one: last };
+        S.draws.push({ id: id(), slot, prize_id: s.prize_id, draw_no: no, last_one: last, delivered: false, created_at: now() });
+        const isBl = id_ => { const p = S.prizes.find(x => x.id === id_); return p && /^꽝/.test(p.grade); };
+        let bc = 0, bonus = false;
+        if (isBl(s.prize_id)) { bc = S.draws.filter(x => isBl(x.prize_id)).length; if (bc % 10 === 0 && !S.grants.some(g => g.key === 'blank10:' + bc)) { S.grants.push({ id: id(), kind: 'blank10', tickets: 1, hours: 0, minutes: 0, reason: `꽝 ${bc}장 모음 보너스`, message: '', key: 'blank10:' + bc, created_at: now() }); bonus = true; } }
+        save();
+        return { slot, prize_id: s.prize_id, draw_no: no, last_one: last, blank_count: bc, bonus };
       },
       async spin(day) {
         reload();

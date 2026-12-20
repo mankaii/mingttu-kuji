@@ -107,7 +107,7 @@
     <section class="card stat" aria-label="현황판">
       <div class="stat-top">
         <div class="ring" id="ring"></div>
-        <div class="stat-info"><div id="statTxt"><h3>불러오는 중…</h3></div><span class="next-lo" id="nextLo" hidden></span></div>
+        <div class="stat-info"><div id="statTxt"><h3>불러오는 중…</h3></div><span class="next-lo" id="nextLo" hidden></span><br><span class="next-lo" id="blankLo" style="background:#eef2f6;color:#5b6573" hidden></span></div>
       </div>
       <div class="grades" id="grades"></div>
     </section>
@@ -338,6 +338,8 @@ function renderKuji() {
   $('ring').innerHTML = `<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="#f6e8dc" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="#ff8a3d" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * pct} ${C}"/></svg><div><b>${left}</b><small>남은 쿠지</small></div>`;
   const realLeft = D.prizes.filter(p => !K.isBlankGrade(p.grade)).reduce((a, p) => a + rem[p.id], 0);
   $('statTxt').innerHTML = N ? `<h3>${N}장 중 ${opened.size}장 오픈</h3><p>상품 ${realLeft}장 · 꽝 ${left - realLeft}장 남음</p>` : '<h3>판 준비 중</h3><p>조금만 기다려줘!</p>';
+  const every = S.blankEvery || 10, bCnt = [...opened.values()].filter(d => { const p = prizeOf(d.prize_id); return p && K.isBlankGrade(p.grade); }).length;
+  $('blankLo').hidden = !N; $('blankLo').textContent = `꽝 모으기 ${bCnt % every}/${every} · 다 모으면 쿠지권 1장`;
   const nl = (S.lastOnes || []).find(x => x.at > opened.size);
   $('nextLo').hidden = !nl || !N; if (nl) $('nextLo').textContent = `라스트원까지 ${nl.at - opened.size}장 · ${nl.name}`;
   const gs = [...new Set(D.prizes.map(p => p.grade))];
@@ -360,7 +362,7 @@ function renderKuji() {
       const d = opened.get(s);
       if (!d) { h += `<button class="tl" data-s="${s}" aria-label="${s}번 쿠지"></button>`; continue; }
       const p = prizeOf(d.prize_id), bl = !p || K.isBlankGrade(p.grade);
-      h += `<div class="tl o${bl ? ' x' : ''}${s === justOpened ? ' mine' : ''}" style="--c:${bl ? '#eef0f3' : gColor(p.grade)}" title="${s}번">${bl ? '꽝' : K.gradeLabel(p.grade)}</div>`;
+      h += `<div class="tl o${bl ? ' x' : ''}${s === justOpened ? ' mine' : ''}" style="--c:${bl ? '#eef0f3' : gColor(p.grade)}" title="${s}번 ${bl ? '꽝' : esc(K.gradeText(p.grade))}">${bl ? '꽝' : K.gradeLabel(p.grade).replace(/등$/, '')}</div>`;
     }
     $('grid').innerHTML = h;
   }
@@ -377,7 +379,9 @@ function fakeDraw(slot) {
   const v = $('pvPick').value, rem = calc.remaining(D); pvOpened.forEach(d => rem[d.prize_id]--); let pid = +v;
   if (v === 'rand') { const pool = D.prizes.map(p => [p.id, Math.max(0, rem[p.id])]), tot = pool.reduce((a, x) => a + x[1], 0); let r = Math.random() * tot; pid = (pool.find(x => (r -= x[1]) < 0) || pool[0])[0]; }
   const lo = (S.lastOnes || [])[0], no = $('pvLast').checked && lo ? lo.at : D.draws.length + pvOpened.size + 1;
-  return { slot, prize_id: pid, draw_no: no, last_one: false, created_at: new Date().toISOString() };
+  const isBl = id_ => { const p = prizeOf(id_); return p && K.isBlankGrade(p.grade); };
+  let bc = 0; if (isBl(pid)) bc = [...allDraws().values()].filter(d => isBl(d.prize_id)).length + 1;
+  return { slot, prize_id: pid, draw_no: no, last_one: false, created_at: new Date().toISOString(), blank_count: bc, bonus: bc > 0 && bc % (S.blankEvery || 10) === 0 };
 }
 $('grid').addEventListener('click', async e => {
   const b = e.target.closest('.tl:not(.o)'); if (!b || phase) return;
@@ -410,9 +414,9 @@ function finish() {
   setTimeout(() => {
     $('resM').innerHTML = mascot(bl && !lo ? 'sad' : 'happy'); $('resM').className = 'res-m' + (bl && !lo ? '' : ' hop'); $('resM').hidden = false;
     const label = { epic: '초대박!!', great: '대박!', good: '당첨!', ok: '당첨' }[t];
-    $('msg').innerHTML = (bl ? `<span class="win">아쉽지만 꽝!</span><small>다음 쿠지를 노려봐</small>` : `<span class="tier">${label}</span><br><span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>`) + (lo ? `<small style="color:#ffd48a">+ ${r.draw_no}번째 라스트원상 · ${esc(lo.name)}</small>` : '');
+    $('msg').innerHTML = (bl ? `<span class="win">아쉽지만 꽝!</span><small>${r.bonus ? `꽝 ${S.blankEvery || 10}장 다 모았다! 쿠지권 +1장` : `꽝 모으기 ${(r.blank_count || 0) % (S.blankEvery || 10)}/${S.blankEvery || 10} · 다 모으면 쿠지권 1장`}</small>` : `<span class="tier">${label}</span><br><span class="win">${K.gradeLabel(p.grade)}상 당첨!</span><small>${esc(p.name)}</small>`) + (lo ? `<small style="color:#ffd48a">+ ${r.draw_no}번째 라스트원상 · ${esc(lo.name)}</small>` : '');
     $('ok').classList.add('show');
-    if (t === 'epic' || lo) { Sfx.epic(); fx('epic'); } else if (t === 'great') { Sfx.great(); fx('great'); } else if (t === 'good') { Sfx.good(); burst(30); } else if (t === 'ok') Sfx.ok(); else Sfx.lose();
+    if (t === 'epic' || lo) { Sfx.epic(); fx('epic'); } else if (t === 'great') { Sfx.great(); fx('great'); } else if (t === 'good') { Sfx.good(); burst(30); } else if (t === 'ok') Sfx.ok(); else if (r.bonus) { Sfx.coin(); burst(25); } else Sfx.lose();
     if (lo) Sfx.bell();
     try { navigator.vibrate && navigator.vibrate(t === 'epic' ? [80, 50, 80, 50, 200] : bl ? 30 : 60); } catch (e) { }
   }, 350);
@@ -452,9 +456,12 @@ const ICONS = {
   flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 6l9 7 9-7"/>',
   pin: '<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
-  ticket: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10"/>'
+  ticket: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10"/>',
+  ferris: '<circle cx="12" cy="10" r="7"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8 21l4-4 4 4"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  sorry: '<path d="M4 4h16v12H9l-5 4z"/><path d="M12 13s-3-2-3-4a1.5 1.5 0 0 1 3-.5a1.5 1.5 0 0 1 3 .5c0 2-3 4-3 4z"/>'
 };
-const iconFor = n => { const r = [[/여행/, 'plane'], [/영상통화/, 'video'], [/전화/, 'phone'], [/치킨/, 'chicken'], [/배달|맛집|메뉴/, 'bowl'], [/카페|디저트|커피/, 'cup'], [/협곡|롤|게임/, 'game'], [/편의점/, 'store'], [/운동|스쿼트|헬스/, 'gym'], [/녹음|노래|음성/, 'mic'], [/셀카|사진/, 'camera'], [/카톡|칭찬/, 'chat'], [/편지/, 'mail'], [/존댓말|벌칙/, 'flag'], [/결정권|장소/, 'pin'], [/데이트/, 'heart'], [/선물|사주기|택배|아이템/, 'gift'], [/부탁|소원/, 'star']]; for (const [re, k] of r) if (re.test(n)) return k; return 'ticket'; };
+const iconFor = n => { const r = [[/놀이공원/, 'ferris'], [/콘서트/, 'music'], [/사과/, 'sorry'], [/피규어/, 'gift'], [/가챠/, 'game'], [/누드|셀카/, 'camera'], [/여행/, 'plane'], [/영상통화/, 'video'], [/전화/, 'phone'], [/치킨/, 'chicken'], [/배달|맛집|메뉴/, 'bowl'], [/카페|디저트|커피/, 'cup'], [/협곡|롤|게임/, 'game'], [/편의점/, 'store'], [/운동|스쿼트|헬스/, 'gym'], [/녹음|노래|음성/, 'mic'], [/셀카|사진/, 'camera'], [/카톡|칭찬/, 'chat'], [/편지/, 'mail'], [/존댓말|벌칙/, 'flag'], [/결정권|장소/, 'pin'], [/데이트/, 'heart'], [/선물|사주기|택배|아이템/, 'gift'], [/부탁|소원/, 'star']]; for (const [re, k] of r) if (re.test(n)) return k; return 'ticket'; };
 const iconSVG = n => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[iconFor(n)]}</svg>`;
 function renderLine() {
   const rem = calc.remaining(D), N = S.boardSize || D.prizes.reduce((a, p) => a + p.total, 0);
@@ -527,6 +534,18 @@ function renderEvent() {
   if (wg.min) cards.push(`<div class="card"><h3>이번 주 미션 · 쿠지권 +${wg.t}</h3><p class="small mute" style="margin:0 0 8px">월~일 합계 ${fmtMin(wg.min)}</p><div class="row" style="justify-content:space-between"><b class="g">${fmtMin(wm)}</b><span class="small mute">/ ${fmtMin(wg.min)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct(wm, wg.min)}%"></i></div></div>`);
   cards.push(`<div class="card"><h3>연속 공부</h3><p class="small mute" style="margin:0 0 8px">${nextS ? `${nextS.d}일 연속이면 쿠지권 +${nextS.t}` : '모든 연속 보상 달성!'}</p><div class="row" style="justify-content:space-between"><b class="g">${st}일째</b>${nextS ? `<span class="small mute">/ ${nextS.d}일</span>` : ''}</div>${nextS ? `<div class="bar" style="margin-top:6px"><i style="width:${pct(st, nextS.d)}%"></i></div>` : ''}<div class="mtrack">${(S.streaks || []).map(s => `<span class="${D.grants.some(g => g.kind === 'streak' && g.reason === `${s.d}일 연속 공부`) ? 'ok' : ''}">${s.d}일 +${s.t}</span>`).join('')}</div></div>`);
   cards.push(`<div class="card"><h3>누적 공부 시간 보상</h3><p class="small mute" style="margin:0 0 8px">${nextM ? `${nextM.h}시간 달성하면 쿠지권 +${nextM.t}` : '모든 누적 보상 달성!'}</p><div class="row" style="justify-content:space-between"><b class="g">${fmtMin(tot)}</b>${nextM ? `<span class="small mute">/ ${nextM.h}시간</span>` : ''}</div>${nextM ? `<div class="bar" style="margin-top:6px"><i style="width:${pct(tot, nextM.h * 60)}%"></i></div>` : ''}<div class="mtrack">${(S.milestones || []).map(m => `<span class="${tot >= m.h * 60 ? 'ok' : ''}">${m.h}h +${m.t}</span>`).join('')}</div></div>`);
+  const B = S.bonus || {}, has = p => D.grants.some(g => g.key && (typeof p === 'string' ? g.key === p : p.test(g.key)));
+  const mm = today().slice(0, 7), monthMin = D.requests.filter(r => r.status === 'approved' && r.study_date.slice(0, 7) === mm).reduce((a, r) => a + (r.approved_minutes || 0), 0);
+  const ex = [
+    B.first ? ['첫 인증 축하', `처음 공부 인증이 승인되면 +${B.first}`, has('first')] : null,
+    B.bestDay ? ['최고 기록 경신', `하루 공부 시간 개인 최고 기록을 깨면 +${B.bestDay}`, has(/^best:/)] : null,
+    B.bigDay ? ['열공 데이', `하루 ${fmtMin(B.bigDay.min)} 넘기면 +${B.bigDay.t}`, has(`big:${today()}`)] : null,
+    B.weekend ? ['주말 전사', `토·일에 ${fmtMin(B.weekend.min)} 공부하면 +${B.weekend.t}`, has(`weekend:${today()}`)] : null,
+    B.ddays && S.examDate ? ['D-day 응원', `D-${B.ddays.join(', D-')} 당일 인증하면 +${B.ddayT}`, false] : null,
+    [`꽝 모으기`, `꽝 ${S.blankEvery || 10}장마다 쿠지권 +1 (자동)`, false]
+  ].filter(Boolean);
+  if (B.monthly) cards.push(`<div class="card"><h3>이번 달 미션 · 쿠지권 +${B.monthly.t}</h3><p class="small mute" style="margin:0 0 8px">${+mm.slice(5)}월 합계 ${fmtMin(B.monthly.min)}</p><div class="row" style="justify-content:space-between"><b class="g">${fmtMin(monthMin)}</b><span class="small mute">/ ${fmtMin(B.monthly.min)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct(monthMin, B.monthly.min)}%"></i></div></div>`);
+  cards.push(`<div class="card"><h3>보너스 미션</h3><div class="ledger">${ex.map(([t, d, ok]) => `<div><span><b style="color:var(--ink)">${esc(t)}</b><br><span class="small mute">${esc(d)}</span></span>${ok ? '<span class="chip ok">달성</span>' : ''}</div>`).join('')}</div></div>`);
   $('missions').innerHTML = cards.join('');
 }
 
