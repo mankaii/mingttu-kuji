@@ -38,4 +38,6 @@ insert into settings (id, data) values (1, '{"title":"밍뚜쿠지","welcome":"�
 on conflict (id) do update set data = excluded.data;
 commit;
 
-select (select count(*) from slots) as 판_장수, (select count(*) from prizes) as 상품_종류;
+select (select count(*) from slots) as 판_장수,
+       (select coalesce(sum(total),0) from prizes where grade not like '꽝%') as 상품_장수,
+       (select coalesce(sum(total),0) from prizes where grade like '꽝%') as 꽝_장수;
