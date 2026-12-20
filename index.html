@@ -44,6 +44,43 @@
 .ledger{font-size:14px}
 .ledger div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .ledger b{color:var(--or2);white-space:nowrap}
+
+/* 상품 라인업 포스터 */
+.poster{margin-top:22px;background:#fffaf0;color:#1b1b1f;border:3px solid #e60023;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pst-h{background:#e60023;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative}
+.pst-h::after{content:"";position:absolute;inset:5px;border:2px dotted rgba(255,255,255,.7);border-radius:12px;pointer-events:none}
+.pst-logo{background:#fff;color:#e60023;font-family:"Black Han Sans",sans-serif;font-size:15px;border-radius:999px;padding:4px 12px}
+.pst-h b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:28px;line-height:1}
+.pst-h span.sub{margin-left:auto;font-weight:900;font-size:13px;background:rgba(0,0,0,.18);border-radius:999px;padding:3px 10px}
+.pg{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:14px 12px;border-bottom:2px dashed #f2d4c8;align-items:start}
+.pg:last-child{border-bottom:0}
+.pg-badge{width:62px;height:62px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c),0 6px 10px rgba(0,0,0,.2);position:sticky;top:70px}
+.pg-badge div{font-family:"Black Han Sans",sans-serif;line-height:1;text-align:center}
+.pg-badge b{font-weight:400;font-size:var(--fs,30px)}.pg-badge small{font-size:13px;display:block;margin-top:1px}
+.pg-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+@media(max-width:420px){.pg{grid-template-columns:50px minmax(0,1fr);gap:10px;padding:12px 10px}.pg-badge{width:50px;height:50px}.pg-badge b{font-size:calc(var(--fs,30px)*.82)}.pi{padding:8px}.pi .pn{font-size:13px}}
+.pg.top .pg-items{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.pi{position:relative;background:#fff;border:2px solid color-mix(in srgb,var(--c) 35%,#fff);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.pg.top .pi{background:linear-gradient(160deg,#fff,color-mix(in srgb,var(--c) 12%,#fff));border-width:3px}
+.pi .ic{width:42px;height:42px;border-radius:12px;background:var(--c);display:grid;place-items:center;flex:none}
+.pg.top .pi .ic{width:54px;height:54px;border-radius:16px}
+.pi .ic svg{width:60%;height:60%}
+.pi .pn{font-weight:900;font-size:14px;line-height:1.35;word-break:keep-all}
+.pi .pc{margin-top:auto;display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.pi .pc b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;color:var(--c);line-height:1}
+.pi .pc span{font-size:12px;font-weight:700;color:#8a8478}
+.pi.out{opacity:.5}
+.pi.out::after{content:"완판";position:absolute;right:8px;top:8px;font-weight:900;font-size:13px;color:#e60023;border:2px solid #e60023;border-radius:6px;padding:0 6px;transform:rotate(10deg);background:#fff}
+.pst-last{background:linear-gradient(135deg,#ffe08a,#ffb84d);padding:14px 12px;border-bottom:2px dashed #e8b25a}
+.pst-last h3{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;margin:0 0 4px;color:#7a3b00}
+.pst-last p{margin:0 0 10px;font-size:13px;font-weight:700;color:#7a4a10}
+.lo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.lo{background:#fff;border-radius:12px;padding:9px 10px;border:2px solid #f0a020;position:relative}
+.lo b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:20px;color:#e05a00;line-height:1}
+.lo div{font-size:13px;font-weight:900;margin-top:5px;line-height:1.35;word-break:keep-all}
+.lo span{display:block;font-size:11px;font-weight:700;color:#8a8478;margin-top:4px}
+.lo.hit{opacity:.5}.lo.hit::after{content:"달성";position:absolute;right:8px;top:8px;font-weight:900;font-size:12px;color:#e60023;border:2px solid #e60023;border-radius:6px;padding:0 5px;transform:rotate(10deg)}
+.pst-foot{padding:10px 14px;font-size:12px;font-weight:700;color:#8a8478;background:#fff3e2}
 </style>
 </head>
 <body>
@@ -70,9 +107,7 @@
       <div class="pages" id="pages"></div>
       <div class="kgrid" id="grid"><p class="empty">불러오는 중…</p></div>
     </div>
-    <h2>상품 라인업</h2>
-    <div class="line" id="line"></div>
-    <p class="small mute">꽝 없음. 100·250·350·500·600·750·850·1000번째 장을 연 사람은 라스트원상도 같이 받아요. 당첨되면 보관함에 저장돼요.</p>
+    <div class="poster" id="line"></div>
   </section>
 
   <!-- 공부 인증 -->
@@ -246,10 +281,42 @@ function renderKuji() {
   $('grid').innerHTML = gh;
   renderLine();
 }
+const GCOL = ['#b026ff', '#f5a400', '#e60023', '#ff7a00', '#1fa463', '#2b6fe0', '#8b5cf6', '#ff4f8b', '#14a5b8', '#6b7280'];
+const ICONS = {
+  gift: '<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2 9h20v-3H2zM12 6v15M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>',
+  plane: '<path d="M2 13l20-8-6 17-4-7-7-1zM12 15l4-5"/>',
+  heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+  bowl: '<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>',
+  chicken: '<path d="M15 4a5 5 0 0 1 3 9l-4 1-5 5a2 2 0 1 1-3-2 2 2 0 1 1 1-3l5-5 1-4a5 5 0 0 1 2-1z"/>',
+  cup: '<path d="M4 8h13v6a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6zM17 10h2a2 2 0 0 1 0 4h-2M8 2v3M12 2v3"/>',
+  game: '<path d="M6 8h12a4 4 0 0 1 4 4l-1 5a2 2 0 0 1-3.5 1L15 15H9l-2.5 3A2 2 0 0 1 3 17l-1-5a4 4 0 0 1 4-4zM8 10v4M6 12h4M16 11h.01M18 13h.01"/>',
+  store: '<path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18M10 20v-6h4v6"/>',
+  gym: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+  camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/>',
+  chat: '<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 6l9 7 9-7"/>',
+  pin: '<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  ticket: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10"/>'
+};
+const iconFor = n => { const r = [[/여행/, 'plane'], [/영상통화/, 'video'], [/전화/, 'phone'], [/치킨/, 'chicken'], [/배달|맛집|메뉴/, 'bowl'], [/카페|디저트|커피/, 'cup'], [/협곡|롤|게임/, 'game'], [/편의점/, 'store'], [/운동|스쿼트|헬스/, 'gym'], [/녹음|노래|음성/, 'mic'], [/셀카|사진/, 'camera'], [/카톡|칭찬/, 'chat'], [/편지/, 'mail'], [/존댓말|벌칙/, 'flag'], [/결정권|장소/, 'pin'], [/데이트/, 'heart'], [/선물|사주기|택배|아이템/, 'gift'], [/부탁|소원/, 'star']]; for (const [re, k] of r) if (re.test(n)) return k; return 'ticket'; };
+const iconSVG = n => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[iconFor(n)]}</svg>`;
 function renderLine() {
-  const rem = calc.remaining(D), N = S.boardSize || 0;
-  $('line').innerHTML = D.prizes.map((p, i) => `<div class="pz${rem[p.id] ? '' : ' out'}"><div class="tag">${plateHTML(p.id)}</div><div><b>${esc(p.name)}</b><span>남은 ${rem[p.id]} / ${p.total}</span></div></div>`).join('')
-    + (S.lastOnes || []).map(x => { const hit = D.draws.length >= x.at, left = x.at - D.draws.length; return `<div class="pz last${hit ? ' out' : ''}"><div class="tag"><div class="slip mini"><div class="s-top"></div><div class="s-ins"></div><div class="s-mid"><span class="s-g">${x.at}</span></div><div class="s-bot"></div></div></div><div><b>라스트원 ${x.at}번째 · ${esc(x.name)}</b><span>${hit ? '달성!' : `${x.at}번째 장을 연 사람 · 앞으로 ${left}장`}</span></div></div>`; }).join('');
+  const rem = calc.remaining(D), N = S.boardSize || D.prizes.reduce((a, p) => a + p.total, 0);
+  const grades = [...new Set(D.prizes.map(p => p.grade))];
+  let h = `<div class="pst-h"><span class="pst-logo">${esc(S.title || '밍뚜쿠지')}</span><b>상품 라인업</b><span class="sub">꽝 없음 · 총 ${N}장</span></div>`;
+  const los = S.lastOnes || [];
+  if (los.length) h += `<div class="pst-last"><h3>LAST ONE 라스트원상</h3><p>아래 순번의 쿠지를 연 사람은 원래 상품에 하나 더!</p><div class="lo-grid">${los.map(x => { const hit = D.draws.length >= x.at; return `<div class="lo${hit ? ' hit' : ''}"><b>${x.at}번째</b><div>${esc(x.name)}</div><span>${hit ? '주인공 탄생!' : `앞으로 ${x.at - D.draws.length}장`}</span></div>`; }).join('')}</div></div>`;
+  grades.forEach((g, gi) => {
+    const c = GCOL[gi % GCOL.length], items = D.prizes.filter(p => p.grade === g), lbl = K.gradeLabel(g);
+    h += `<div class="pg${gi < 2 ? ' top' : ''}" style="--c:${c}"><div class="pg-badge"><div><b style="--fs:${lbl.length > 2 ? 19 : lbl.length > 1 ? 24 : 30}px">${lbl}</b><small>상</small></div></div><div class="pg-items">${items.map(p => `<div class="pi${rem[p.id] ? '' : ' out'}"><div class="ic">${iconSVG(p.name)}</div><div class="pn">${esc(p.name)}</div><div class="pc"><b>×${p.total}</b><span>남은 ${rem[p.id]}</span></div></div>`).join('')}</div></div>`;
+  });
+  h += `<div class="pst-foot">당첨되면 보관함에 저장돼요. 상품 교환은 당첨 화면을 캡처해서 보내주세요.</div>`;
+  $('line').innerHTML = h;
 }
 $('pages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; page = +b.dataset.p; renderKuji(); });
 
