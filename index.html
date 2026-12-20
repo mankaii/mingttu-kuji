@@ -103,6 +103,13 @@
   <!-- 쿠지 -->
   <section class="view" id="v-kuji">
     <div id="evBanner"></div>
+    <div class="card" id="pvBar" hidden style="margin-bottom:12px;border:2px dashed var(--or2);background:var(--soft)">
+      <h3>미리보기 모드</h3>
+      <p class="small mute" style="margin:0 0 8px">여기서 뜯는 쿠지는 저장되지 않고 쿠지권도 안 줄어요. 새로고침하면 처음으로 돌아가요.</p>
+      <label for="pvPick">나올 상품</label>
+      <select id="pvPick"></select>
+      <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="pvLast" style="width:22px;min-height:0"> 라스트원상 연출도 같이 보기</label>
+    </div>
     <div class="cheer"><span class="mascot" id="cheerMascot"></span><div class="bubble" id="cheerTxt">오늘도 공부 화이팅!</div></div>
     <div class="board">
       <span class="badge" id="badge">남은 티켓</span>
@@ -224,7 +231,9 @@ const EM = `<svg viewBox="0 0 136 100" preserveAspectRatio="none" aria-hidden="t
 let D = null, S = {}, page = 0, busy = false, justOpened = -1;
 const store = { get(k, d) { try { const v = localStorage.getItem('mk-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('mk-' + k, JSON.stringify(v)); } catch (e) { } } };
 
+const PREVIEW = new URLSearchParams(location.search).has('preview'), pvOpened = new Map();
 if (K.DEMO) $('demo').hidden = false;
+if (PREVIEW) $('pvBar').hidden = false;
 /* ---------- 마스코트 (오리지널: 합격 머리띠 귤이) ---------- */
 function mascot(mood) {
   const eyes = mood === 'happy' ? '<path d="M35 60q5-6 10 0M55 60q5-6 10 0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>'
@@ -280,7 +289,7 @@ async function load(first) {
   if (busy) return;
   try {
     D = await api.load(false); S = K.settingsOf(D);
-    render(); if (first) notify();
+    render(); if (first && !PREVIEW) notify();
   } catch (e) { if (first) $('grid').innerHTML = `<p class="empty">불러오지 못했어요: ${esc(K.errText(e))}</p>`; }
 }
 
@@ -288,7 +297,8 @@ function render() {
   $('ttl').textContent = S.title || '밍뚜쿠지'; document.title = S.title || '밍뚜쿠지';
   $('cpName').textContent = S.title || '밍뚜쿠지';
   $('welcome').textContent = S.welcome || '';
-  $('bal').textContent = calc.balance(D);
+  $('bal').textContent = PREVIEW ? '∞' : calc.balance(D);
+  if (PREVIEW && !$('pvPick').options.length) $('pvPick').innerHTML = '<option value="rand">랜덤 (실제 확률대로)</option>' + D.prizes.map(p => `<option value="${p.id}">${esc(K.gradeText(p.grade))} · ${esc(p.name)}</option>`).join('');
   renderKuji(); renderStudy(); renderEvent(); renderBox();
   const nb = D.draws.length + D.grants.filter(g => g.kind === 'bonus').length;
   $('boxDot').hidden = nb <= store.get('seenBox', 0);
@@ -300,7 +310,7 @@ function render() {
 function renderKuji() {
   const bal = calc.balance(D), msgs = bal ? [`쿠지권 ${bal}장 있어! 한 장 뜯어볼까?`, '오늘은 좋은 게 나올 것 같아!', '뜯을 때 천천히 밀어봐'] : ['공부 인증하면 쿠지권을 줄게!', '1시간 공부하면 쿠지 1장!', '오늘도 공부 화이팅!'];
   $('cheerTxt').textContent = msgs[new Date().getMinutes() % msgs.length];
-  const N = S.boardSize || 0, opened = new Map(D.draws.map(d => [d.slot, d]));
+  const N = S.boardSize || 0, opened = new Map(D.draws.map(d => [d.slot, d])); pvOpened.forEach((d, s) => opened.set(s, d));
   const ev = calc.activeEvent(D, today());
   $('evBanner').innerHTML = ev ? `<div class="banner"><span class="g">x${esc(ev.mult)}</span><span>${esc(ev.title)} 진행 중 · ${esc(ev.ends.slice(5).replace('-', '/'))}까지<br><span class="small">${esc(ev.message || '이 기간에 인증한 공부 시간은 쿠지권이 더 나와요')}</span></span></div>` : '';
   if (!N) { $('badge').textContent = '판 준비 중'; $('pages').innerHTML = ''; $('grid').innerHTML = '<p class="empty">아직 쿠지판이 준비되지 않았어요. 조금만 기다려줘!</p>'; renderLine(); return; }
@@ -363,7 +373,7 @@ const cp = $('cp'), cover = $('cover'), curl = $('curl');
 function setProg(p) { const pc = 6 + p * 89; cover.style.clipPath = `inset(0 0 0 ${pc}%)`; curl.style.left = `calc(${pc}% - 3%)`; curl.style.opacity = p > .01 ? 1 : 0; }
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('.tk.c'); if (!b) return;
-  if (calc.balance(D) <= 0) { toast('쿠지권이 없어요. 공부 인증하고 받아요!'); return; }
+  if (!PREVIEW && calc.balance(D) <= 0) { toast('쿠지권이 없어요. 공부 인증하고 받아요!'); return; }
   cur = +b.dataset.s; prog = 0; phase = 'tear'; busy = true; Sfx.init(); Sfx.pick(); $('resMascot').hidden = true;
   cp.className = 'cp'; cover.style.clipPath = ''; curl.style.opacity = 0; prog = 0; $('slipBox').innerHTML = ''; $('wait').hidden = true;
   $('msg').innerHTML = '쿠폰을 오픈합니다.<small>화살표 부분을 오른쪽으로 밀어주세요.</small>';
@@ -375,11 +385,18 @@ cp.addEventListener('pointerdown', e => { if (phase !== 'tear') return; drag = t
 cp.addEventListener('pointermove', e => { if (!drag) return; const p = Math.min(1, Math.max(0, (e.clientX - x0) / cp.clientWidth)); if (p > prog + .01) { prog = p; setProg(p); Sfx.tear(); } if (prog >= .72) { drag = false; finish(); } });
 const end = () => { if (!drag) return; drag = false; if (phase === 'tear') { cp.classList.add('back'); prog = 0; setProg(0); } };
 cp.addEventListener('pointerup', end); cp.addEventListener('pointercancel', end);
+function fakeDraw(slot) {
+  const v = $('pvPick').value, rem = calc.remaining(D); let pid = +v;
+  if (v === 'rand') { const pool = D.prizes.map(p => [p.id, rem[p.id]]), tot = pool.reduce((a, x) => a + x[1], 0); let r = Math.random() * tot; pid = (pool.find(x => (r -= x[1]) < 0) || pool[0])[0]; }
+  const lo = (S.lastOnes || [])[0], no = $('pvLast').checked && lo ? lo.at : D.draws.length + pvOpened.size + 1;
+  const d = { slot, prize_id: pid, draw_no: no, last_one: false, created_at: new Date().toISOString() };
+  pvOpened.set(slot, d); return d;
+}
 async function finish() {
   phase = 'opening'; $('ovX').hidden = true; Sfx.rip();
   cp.classList.add('opened'); $('wait').hidden = false;
   let r;
-  try { r = await api.draw(cur); }
+  try { r = PREVIEW ? fakeDraw(cur) : await api.draw(cur); }
   catch (e) { closeOv(); toast(K.errText(e)); load(); return; }
   const i = K.gradeRank(D.prizes, r.prize_id), p = D.prizes[prizeIdx(r.prize_id)] || { grade: '?', name: '' }, lo = K.lastOneAt(S, r.draw_no);
   $('slipBox').innerHTML = slipHTML(r.prize_id, 'big');
