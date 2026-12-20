@@ -11,7 +11,7 @@
     examDate: '',
     perHour: 1,
     boardSize: 0,
-    lastOne: '합격 기념 데이트 풀코스 (내가 다 짜고 다 쏘기)',
+    lastOne: '합격 기념 데이트 풀코스 + 선물',
     milestones: [{ h: 10, t: 2 }, { h: 30, t: 3 }, { h: 50, t: 5 }, { h: 100, t: 10 }, { h: 200, t: 15 }, { h: 300, t: 20 }, { h: 500, t: 30 }, { h: 700, t: 40 }, { h: 1000, t: 50 }],
     streaks: [{ d: 3, t: 1 }, { d: 7, t: 3 }, { d: 14, t: 5 }, { d: 21, t: 7 }, { d: 30, t: 10 }, { d: 50, t: 15 }, { d: 100, t: 30 }],
     dailyGoal: { min: 480, t: 1 },
@@ -19,13 +19,29 @@
     spin: [{ label: '꽝', tickets: 0, weight: 55 }, { label: '+1장', tickets: 1, weight: 35 }, { label: '+2장', tickets: 2, weight: 8 }, { label: '+5장', tickets: 5, weight: 2 }]
   };
   const DEFAULT_PRIZES = [
-    { grade: 'S', name: '시험 끝나고 여행 (계획·결제 전부 내가)', total: 1 },
-    { grade: 'A', name: '갖고 싶은 선물 택배로 보내주기 (10만원까지)', total: 4 },
-    { grade: 'B', name: '먹고 싶은 배달음식 한 끼 쏘기', total: 25 },
-    { grade: 'C', name: '카페 음료 + 디저트 기프티콘', total: 70 },
-    { grade: 'D', name: '편의점 기프티콘 5천원', total: 150 },
-    { grade: 'E', name: '원하는 시간에 영상통화 30분', total: 250 },
-    { grade: 'F', name: '원하는 말 녹음해서 음성메시지 보내주기', total: 500 }
+    { grade: 'SSS', name: '갖고 싶은 거 하나 사주기 (20만원까지)', total: 2 },
+    { grade: 'S', name: '시험 끝나면 1박 2일 여행 (계획·결제 전부 내가)', total: 1 },
+    { grade: 'S', name: '데이트 하루 풀코스 (코스·결제 전부 내가)', total: 2 },
+    { grade: 'A', name: '원하는 선물 택배로 보내주기 (5만원까지)', total: 5 },
+    { grade: 'A', name: '네가 고른 맛집 데이트 (결제 내가)', total: 3 },
+    { grade: 'B', name: '먹고 싶은 거 배달 시켜주기 (메뉴 아무거나)', total: 20 },
+    { grade: 'B', name: '치킨 한 마리 쏘기', total: 10 },
+    { grade: 'C', name: '카페 음료 + 디저트 기프티콘', total: 40 },
+    { grade: 'C', name: '협곡 듀오 5판 (내 포지션 네가 정함)', total: 20 },
+    { grade: 'C', name: '다음 데이트 메뉴·장소 결정권', total: 20 },
+    { grade: 'D', name: '편의점 기프티콘 5천원', total: 60 },
+    { grade: 'D', name: '같이 운동 가기 (종목·시간 네가 정함)', total: 40 },
+    { grade: 'D', name: '협곡 1판 (내 챔프 네가 골라줌)', total: 60 },
+    { grade: 'E', name: '원하는 시간에 영상통화 30분', total: 90 },
+    { grade: 'E', name: '원하는 말 녹음해서 음성메시지', total: 70 },
+    { grade: 'E', name: '네가 정한 포즈로 내 셀카 보내기', total: 50 },
+    { grade: 'E', name: '대리 운동: 내가 대신 운동하고 인증 (스쿼트 100개 등)', total: 40 },
+    { grade: 'F', name: '칭찬 10개 카톡으로 보내기', total: 120 },
+    { grade: 'F', name: '5분 안에 되는 부탁 하나 들어주기', total: 100 },
+    { grade: 'F', name: '"공부 끝났어" 하면 바로 전화', total: 80 },
+    { grade: 'F', name: '노래 한 곡 불러서 녹음', total: 60 },
+    { grade: 'F', name: '벌칙권: 하루 동안 나 존댓말 쓰기', total: 60 },
+    { grade: 'F', name: '손편지 써서 사진 보내기', total: 47 }
   ];
 
   /* ---------- 도우미 ---------- */
@@ -38,6 +54,7 @@
   const fmtMin = m => { m = Math.max(0, Math.round(m || 0)); const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}시간 ${r}분` : `${h}시간`) : `${r}분`; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const gradeLabel = g => esc(String(g).replace(/상$/, ''));
+  const gradeRank = (prizes, id) => { const gs = [...new Set(prizes.map(p => p.grade))], p = prizes.find(x => x.id === id); return p ? gs.indexOf(p.grade) : -1; };
   const settingsOf = data => Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
 
   const calc = {
@@ -227,5 +244,5 @@
   let api;
   try { api = DEMO ? demoApi() : supaApi(); } catch (e) { api = demoApi(); }
 
-  window.Kuji = { api, DEMO, DEFAULT_SETTINGS, DEFAULT_PRIZES, settingsOf, calc, today, addDays, weekStart, parseDay, fmtMin, esc, gradeLabel, readStudyMinutes, errText };
+  window.Kuji = { api, DEMO, DEFAULT_SETTINGS, DEFAULT_PRIZES, settingsOf, gradeRank, calc, today, addDays, weekStart, parseDay, fmtMin, esc, gradeLabel, readStudyMinutes, errText };
 })();

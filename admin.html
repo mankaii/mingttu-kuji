@@ -80,7 +80,8 @@
       <div class="card">
         <div class="hd"><span>등급</span><span>상품</span><span>장수</span><span></span></div>
         <div id="prows"></div>
-        <button id="addP" style="width:100%;border-style:dashed">+ 등급 추가</button>
+        <button id="addP" style="width:100%;border-style:dashed">+ 상품 추가</button>
+        <button class="vio" id="presetP" style="width:100%;margin-top:8px">추천 상품 1000장 불러오기</button>
         <p class="small" id="psum" style="margin:10px 0 0"></p>
         <label for="lastOne">라스트원상 (마지막 장 연 사람, 비우면 없음)</label>
         <input id="lastOne">
@@ -295,6 +296,10 @@ function drawProws() {
 function sumP() { const s = prows.reduce((a, p) => a + (+p.total || 0), 0); $('psum').innerHTML = `합계 <b style="color:var(--or2)">${s}장</b>${S.boardSize ? ` · 현재 판 ${S.boardSize}장` : ''}`; }
 $('prows').addEventListener('input', e => { const r = e.target.closest('.prow'); if (!r) return; const k = e.target.dataset.k; prows[r.dataset.i][k] = k === 'total' ? Math.max(0, Math.min(5000, parseInt(e.target.value) || 0)) : e.target.value; sumP(); });
 $('prows').addEventListener('click', async e => { if (!e.target.matches('[data-del]')) return; const i = +e.target.closest('.prow').dataset.i; if (prows[i].id && D.draws.some(d => d.prize_id === prows[i].id) && !(await confirmBox('이미 뽑힌 적 있는 상품이에요. 지우면 기록에서 이름이 사라져요. 지울까요?'))) return; prows.splice(i, 1); drawProws(); });
+$('presetP').addEventListener('click', async () => {
+  if (!(await confirmBox(`지금 상품 목록을 추천 상품 ${K.DEFAULT_PRIZES.length}종, ${K.DEFAULT_PRIZES.reduce((s, p) => s + p.total, 0)}장으로 바꿀까요?\n불러온 뒤 '상품 저장'을 눌러야 적용돼요.`))) return;
+  prows = K.DEFAULT_PRIZES.map(p => ({ ...p })); if (!$('lastOne').value.trim()) $('lastOne').value = K.DEFAULT_SETTINGS.lastOne; drawProws();
+});
 $('addP').addEventListener('click', () => { prows.push({ grade: String.fromCharCode(65 + Math.min(prows.length, 25)), name: '', total: 10 }); drawProws(); });
 $('saveP').addEventListener('click', async () => {
   const list = prows.filter(p => String(p.grade).trim() || String(p.name).trim()).map(p => ({ id: p.id, grade: String(p.grade).trim().replace(/상$/, '') || '?', name: String(p.name).trim(), total: +p.total || 0 }));
